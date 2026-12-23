@@ -29,7 +29,7 @@ If a change would add a second job to this repo, it belongs somewhere else. Ask 
 
 ## `spec/` is written by CI
 
-The `publish-openapi` job in embabel/worlds writes `spec/worlds-openapi.json` and its `.meta.json` on every green main build. Don't edit them by hand: the next build overwrites them. `spec/README.md` explains the two documents there and why only the guarded one may generate a client.
+The `publish-openapi` job in embabel/worlds writes `spec/worlds-openapi.json` and its `.meta.json` on every green main build. Don't edit them by hand: the next build overwrites them. `spec/README.md` explains the two documents there and why only the guarded one may generate a client. It mentions `npm run generate`: that generator arrives with the client code, so for now `spec/` is only read, by worlds-landing.
 
 ## Status
 
