@@ -1276,7 +1276,7 @@
             "type" : "string"
           },
           "askedBy" : {
-            "description" : "Who asked for the work that raised it: `person:<username>` (a chat speaker or Run now), `agent:<name>` (another agent's hand off), `trigger:<trigger>`, `routine` or `unknown` (nobody recorded who asked); for a person's own held call, `person:<username>`. Null for a request raised before this was recorded",
+            "description" : "Who asked for the work that raised it: `person:<username>` (a chat speaker or Run now), `agent:<name>` (another agent's hand off), `trigger:<trigger>`, `routine` or `unknown` (nobody recorded who asked); for a person's own held call, `person:<username>`; for a paired sender's, `paired:<realm>/<consumer>`. Null for a request raised before this was recorded",
             "type" : "string"
           },
           "decidedAt" : {
@@ -1285,7 +1285,7 @@
             "type" : "string"
           },
           "decidedBy" : {
-            "description" : "Username of the person who approved or rejected it; null while pending and for an expired request",
+            "description" : "Username of the person who approved or rejected it; null while pending, for an expired request, and for one rejected because its paired sender was unpaired",
             "type" : "string"
           },
           "detail" : {
@@ -1301,7 +1301,7 @@
             "type" : "array"
           },
           "expiresAt" : {
-            "description" : "When an unanswered request expires, as an ISO-8601 instant; three days after raisedAt",
+            "description" : "When an unanswered request expires, as an ISO-8601 instant; three days after raisedAt, or as long as a paired sender's call is set to wait",
             "format" : "date-time",
             "type" : "string"
           },
@@ -1316,6 +1316,10 @@
           "ownerId" : {
             "description" : "User id of the person in whose world the request was raised, and who decides it",
             "type" : "string"
+          },
+          "pairedSender" : {
+            "$ref" : "#/components/schemas/PairedAsker",
+            "description" : "The paired sender whose message led to the call; null when the owner, a routine or an agent asked"
           },
           "proof" : {
             "$ref" : "#/components/schemas/RunProof",
@@ -1338,8 +1342,12 @@
             "description" : "Display name of raisedBy at the time they asked; null when raisedBy is null",
             "type" : "string"
           },
+          "raisedFor" : {
+            "description" : "Realm or server and name of the tool the verb named when a paired sender's call was held; approving calls no other. Null for every other request",
+            "type" : "string"
+          },
           "reason" : {
-            "description" : "Why it was rejected, as the rejecter wrote it, or how a person who resolved an UNKNOWN request checked it; null otherwise",
+            "description" : "Why it was rejected, as the rejecter wrote it or, when its paired sender was unpaired, as the host says it; or how a person who resolved an UNKNOWN request checked it; null otherwise",
             "type" : "string"
           },
           "repeatOf" : {
@@ -2336,7 +2344,7 @@
             "type" : "string"
           },
           "asker" : {
-            "description" : "Who is asking, as you would read it: an Agent's display name, `You` or another person",
+            "description" : "Who is asking, as you would read it: an Agent's display name, `You`, another person, or a sender paired with a realm",
             "type" : "string"
           },
           "blocks" : {
@@ -2368,6 +2376,10 @@
           "origin" : {
             "$ref" : "#/components/schemas/ApprovalOrigin",
             "description" : "Where it came from: the run, the Agent or the conversation that raised it, or a person's own call"
+          },
+          "pairedSender" : {
+            "$ref" : "#/components/schemas/PairedAsker",
+            "description" : "The paired sender whose message led to it, so two senders are told apart; null for every other item. The call's arguments are on `/requests/{id}`"
           },
           "realm" : {
             "description" : "For an item about a file in a realm, the realm's name; null otherwise",
@@ -2436,8 +2448,8 @@
             "type" : "string"
           },
           "kind" : {
-            "description" : "RUN, CONVERSATION, AGENT or PERSON",
-            "enum" : [ "RUN", "CONVERSATION", "AGENT", "PERSON" ],
+            "description" : "RUN, CONVERSATION, AGENT, PERSON or PAIRED_SENDER",
+            "enum" : [ "RUN", "CONVERSATION", "AGENT", "PERSON", "PAIRED_SENDER" ],
             "type" : "string"
           },
           "runId" : {
@@ -12711,6 +12723,33 @@
           }
         },
         "required" : [ "id", "title" ],
+        "type" : "object"
+      },
+      "PairedAsker" : {
+        "description" : "The sender, paired with the owner's assistant on a realm's channel, whose message led to a held call. Set by the host, never by the sender",
+        "properties" : {
+          "consumer" : {
+            "description" : "Name of the realm's consumer the sender is paired with",
+            "type" : "string"
+          },
+          "installationId" : {
+            "description" : "Id of the realm installation the sender is paired with",
+            "type" : "string"
+          },
+          "realm" : {
+            "description" : "Name of the realm whose channel the sender writes on",
+            "type" : "string"
+          },
+          "thread" : {
+            "description" : "The sender's thread on that channel, as it is listed among the consumer's paired threads",
+            "type" : "string"
+          },
+          "worldId" : {
+            "description" : "Id of the world the sender is paired in. Their request is sent only while that world is the one in use",
+            "type" : "string"
+          }
+        },
+        "required" : [ "consumer", "installationId", "realm", "thread", "worldId" ],
         "type" : "object"
       },
       "PairingCode" : {
@@ -38819,7 +38858,7 @@
                 }
               }
             },
-            "description" : "The requests, with any whose time ran out marked expired"
+            "description" : "The requests, with any whose time ran out marked expired, and any whose paired sender was unpaired marked rejected"
           },
           "401" : {
             "content" : {
@@ -38916,7 +38955,7 @@
               }
             }
           },
-          "description" : "The decision on a pending request: `decision` is `approve` or `reject`, case-insensitive, and anything else is a 409. Approving runs the request's verb as the caller and ignores `reason`; rejecting requires a non-blank `reason`, which is recorded on the request and in the run ledger. An UNKNOWN request (sent, outcome unknown) is resolved with `committed` or `not_sent` and a non-blank `reason` saying how it was checked; nothing is sent",
+          "description" : "The decision on a pending request: `decision` is `approve` or `reject`, case-insensitive, and anything else is a 409. Approving runs the request's verb as the caller and ignores `reason`; rejecting requires a non-blank `reason`, which is recorded on the request and in the run ledger. A request with a `pairedSender` carries what that sender's words chose, so a client shows its `args` before it offers approve; this call does not check that it did. An UNKNOWN request (sent, outcome unknown) is resolved with `committed` or `not_sent` and a non-blank `reason` saying how it was checked; nothing is sent",
           "required" : true
         },
         "responses" : {
@@ -42757,7 +42796,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:41939"
+    "url" : "http://localhost:37823"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
