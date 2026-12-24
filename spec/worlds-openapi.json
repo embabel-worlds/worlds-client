@@ -15066,7 +15066,7 @@
         "description" : "One message of an OpenAI chat request's history",
         "properties" : {
           "content" : {
-            "description" : "A string, or a list of content parts of which only the {type: text, text} ones are read, joined by newlines; anything else reads as empty"
+            "description" : "A string, or a list of content parts of which only the {type: text, text} ones are read, joined by newlines; anything else reads as empty. Desktop chat also reads one {type: image_url, image_url: {url}} part whose url is a base64 data URI of a PNG, JPEG, GIF, WebP or BMP picture of at most 20 MB"
           },
           "role" : {
             "description" : "user or assistant; messages with any other role, such as system, are not read",
@@ -15442,13 +15442,36 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "trial" : {
+            "additionalProperties" : {
+              "type" : "boolean"
+            },
+            "description" : "The rules this world itself has put on trial (true) or taken off it (false), by `key`; the rest are as their realms declare them",
+            "type" : "object"
+          },
           "writeTimeLimitMs" : {
             "description" : "How long a write waits for its rules, in milliseconds; deployment-wide",
             "format" : "int64",
             "type" : "integer"
           }
         },
-        "required" : [ "mode", "own", "readTimeLimitMs", "writeTimeLimitMs" ],
+        "required" : [ "mode", "own", "readTimeLimitMs", "trial", "writeTimeLimitMs" ],
+        "type" : "object"
+      },
+      "RuleTrial" : {
+        "description" : "Puts one rule that blocks on trial, or takes it off",
+        "properties" : {
+          "rule" : {
+            "description" : "The rule's `key`, as `MATCH (r:ConfigRule) RETURN r.key` gives it",
+            "example" : "prolog:bank/Payment/too_large",
+            "type" : "string"
+          },
+          "trial" : {
+            "description" : "true: it records what it would have refused, and refuses nothing. false: it refuses. null: as its realm declares it",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "rule" ],
         "type" : "object"
       },
       "RuleView" : {
@@ -15477,8 +15500,16 @@
             "description" : "ENFORCE (run them, and refuse a write that would break one that blocks), OBSERVE (run them, record what they say and send every write) or OFF (run none); null inherits the deployment default",
             "enum" : [ "ENFORCE", "OBSERVE", "OFF" ],
             "type" : "string"
+          },
+          "trial" : {
+            "additionalProperties" : {
+              "type" : "boolean"
+            },
+            "description" : "Which rules that block are on trial (true) or not (false), by the rule's `key`; one that is not named is as its realm declares it. Set with PUT /config/rules/trial",
+            "type" : "object"
           }
         },
+        "required" : [ "trial" ],
         "type" : "object"
       },
       "RunAcceptance" : {
@@ -27501,7 +27532,7 @@
     },
     "/api/v1/chat/attachment/answer" : {
       "post" : {
-        "description" : "Applies the capability the user chose. Accepts human phrasing (\"yes\", \"add it to my documents\") or a capability id. Omit `attachmentId` to answer the most recent question.",
+        "description" : "Applies the capability the user chose. Accepts human phrasing (\"yes\", \"add it to my documents\") or a capability id. Omit `attachmentId` to answer the most recent question asked in the open chat.",
         "operationId" : "answer_1",
         "parameters" : [ {
           "description" : "The user's reply, in their own words (`yes`, `add it to my documents`, a decline such as `no`) or a capability id from the question's options; one that matches no option answers `unclear` with the options rather than guessing",
@@ -27512,7 +27543,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "The attachment whose question this answers, as `attachmentId` from `POST /chat/attachment`; omitted, the caller's most recently asked, unexpired question is answered",
+          "description" : "The attachment whose question this answers, as `attachmentId` from `POST /chat/attachment` or `POST /chat/image`; omitted, the caller's most recently asked, unexpired question in their open chat is answered",
           "in" : "query",
           "name" : "attachmentId",
           "required" : false,
@@ -27529,7 +27560,7 @@
                 }
               }
             },
-            "description" : "Outcome status: applied, declined, no-question, unclear, or unavailable"
+            "description" : "Outcome status: applied, declined, no-question, unclear, unavailable, failed, or in-chat (a choice answered in a chat turn, such as a look at a picture, which this endpoint runs none of: nothing is done and the question stays open)"
           },
           "409" : {
             "content" : {
@@ -27727,10 +27758,10 @@
     },
     "/api/v1/chat/image" : {
       "post" : {
-        "description" : "Uploads an image and optional caption text. The image is persisted to the world and sent to the assistant as a multimodal message. The response is delivered via the SSE stream. The 202 names the turn that answers it and the conversation it was filed under.",
+        "description" : "Uploads an image and optional caption text. The image is kept as an attachment of the conversation and sent to the chat's model with the caption as the user's turn, which the model answers with the chat's tools as any turn; with no caption the model is asked to describe it. A caption naming keeping it ('store it', 'keep this picture') keeps it in the world's images instead. Keeping it stays on offer after a look: POST /chat/attachment/answer?answer=images.store&attachmentId=<attachmentId>. The 202 names the turn that answers it and the conversation it was filed under.",
         "operationId" : "sendImage",
         "parameters" : [ {
-          "description" : "Text sent with the image as the user's words about it, and shown as their turn on every open stream. Omitted, the image goes to the assistant alone and the turn is shown as `[image: <filename>]`",
+          "description" : "Text sent with the image as the user's words about it, and shown as their turn on every open stream. Omitted, the model is asked to describe the image, and the turn is shown as `[image: <filename>]`",
           "in" : "query",
           "name" : "caption",
           "required" : false,
@@ -27744,7 +27775,7 @@
               "schema" : {
                 "properties" : {
                   "image" : {
-                    "description" : "The image, as a multipart file part. The part's content type is the image format, `image/jpeg` when it carries none, and must be one the model accepts; an empty, unsupported or over-20 MB (20971520 bytes) image is refused with 400. The part's filename is kept in the name it is saved under in the world, `image.jpg` when absent",
+                    "description" : "The image, as a multipart file part. The part's content type is the image format, `image/jpeg` when it carries none, and must be one the model accepts; an empty, unsupported or over-20 MB (20971520 bytes) image, or one whose bytes are not such a picture, is refused with 400. It is stored as the type its bytes are. The part's filename is kept in the name it is stored under, `image.jpg` when absent",
                     "format" : "binary",
                     "type" : "string"
                   }
@@ -27767,7 +27798,7 @@
                 }
               }
             },
-            "description" : "Image accepted. messageId is the ID the message is stored under; replies to it carry it as inReplyTo in GET /history. turnId names its turn in the stream's `turn`, `user`, `message`, `progress` and `step` events and in POST /chat/turn/{turnId}/stop. sessionId is the conversation it was filed under, as the stream's events name it."
+            "description" : "Image accepted. status is `accepted` when a turn answers it, or `asked` when it was answered out of turn with `message` (what was done with it, or a question about it). attachmentId names the stored picture, for POST /chat/attachment/answer, and savedTo is where it is kept. messageId is the ID the message is stored under; replies to it carry it as inReplyTo in GET /history. turnId names its turn in the stream's `turn`, `user`, `message`, `progress` and `step` events and in POST /chat/turn/{turnId}/stop. sessionId is the conversation it was filed under, as the stream's events name it."
           },
           "400" : {
             "content" : {
@@ -29292,6 +29323,47 @@
           }
         },
         "summary" : "Update rule settings",
+        "tags" : [ "Config" ]
+      }
+    },
+    "/api/v1/config/rules/trial" : {
+      "put" : {
+        "description" : "One rule that blocks, whichever realm wrote it. Takes effect on the next write.",
+        "operationId" : "updateTrial",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RuleTrial"
+              }
+            }
+          },
+          "description" : "The rule's `key`, and `trial`: true to put it on trial, false to let it refuse, null to go back to what its realm declares.",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConfigUpdated"
+                }
+              }
+            },
+            "description" : "The rule's trial setting updated"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No rule of this world that blocks has that key; the message names those that have"
+          }
+        },
+        "summary" : "Put a rule on trial, or take it off",
         "tags" : [ "Config" ]
       }
     },
@@ -42796,7 +42868,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:46721"
+    "url" : "http://localhost:40623"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
