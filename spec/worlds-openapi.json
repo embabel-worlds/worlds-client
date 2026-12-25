@@ -1389,6 +1389,11 @@
             "description" : "True when it was approved by the same person who raised it (raisedBy); allowed, and recorded so",
             "type" : "boolean"
           },
+          "senderToldAt" : {
+            "description" : "When the paired sender whose turn asked was told what became of it, as an ISO-8601 instant; null until then, again once a result that was unknown is known, and for a request of anyone else's",
+            "format" : "date-time",
+            "type" : "string"
+          },
           "sponsor" : {
             "description" : "Username of the asking agent's Sponsor when the request was raised; null when no agent asked or it has no Sponsor",
             "type" : "string"
@@ -12767,6 +12772,45 @@
           }
         },
         "required" : [ "id", "title" ],
+        "type" : "object"
+      },
+      "PairedApprovalSettings" : {
+        "description" : "How long a paired sender's request waits for the owner, and what it may be set to",
+        "properties" : {
+          "defaultHours" : {
+            "description" : "The hours when the owner has set none",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hoursToAnswer" : {
+            "description" : "Hours a request waits before it expires and nothing is done",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "longestHours" : {
+            "description" : "The most hours it may be set to",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "shortestHours" : {
+            "description" : "The fewest hours it may be set to",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "defaultHours", "hoursToAnswer", "longestHours", "shortestHours" ],
+        "type" : "object"
+      },
+      "PairedApprovalSettingsChange" : {
+        "description" : "The new time the owner has to answer a paired sender's request",
+        "properties" : {
+          "hoursToAnswer" : {
+            "description" : "Hours a request waits before it expires, 1 to 720",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "hoursToAnswer" ],
         "type" : "object"
       },
       "PairedAsker" : {
@@ -39510,6 +39554,70 @@
         "tags" : [ "Sensor" ]
       }
     },
+    "/api/v1/settings/paired-approvals" : {
+      "get" : {
+        "operationId" : "pairedApprovalSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairedApprovalSettings"
+                }
+              }
+            },
+            "description" : "The hours a request waits, 24 when none are set, and the limits"
+          },
+          "401" : {
+            "description" : "Not authenticated"
+          }
+        },
+        "summary" : "How long you have to answer a paired sender's request",
+        "tags" : [ "Requests" ]
+      },
+      "put" : {
+        "description" : "Applies to requests made from now on. One already waiting keeps the time it was given.",
+        "operationId" : "changePairedApprovalSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PairedApprovalSettingsChange"
+              }
+            }
+          },
+          "description" : "`hoursToAnswer`, a whole number of hours from 1 to 720",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairedApprovalSettings"
+                }
+              }
+            },
+            "description" : "The settings after the change"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DispatchedError"
+                }
+              }
+            },
+            "description" : "Fewer than 1 or more than 720 hours; nothing was changed"
+          },
+          "401" : {
+            "description" : "Not authenticated"
+          }
+        },
+        "summary" : "Change how long you have to answer a paired sender's request",
+        "tags" : [ "Requests" ]
+      }
+    },
     "/api/v1/signal-types" : {
       "get" : {
         "operationId" : "catalogue",
@@ -43041,7 +43149,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:38247"
+    "url" : "http://localhost:37047"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
