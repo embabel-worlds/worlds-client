@@ -2189,6 +2189,50 @@
         "required" : [ "authoritySummary", "avatar", "checkFiles", "checks", "duties", "identity", "job", "name", "needs", "operators", "origin", "owners", "routines", "routing", "rules", "stage", "stageText", "state", "sweeps", "unsignedChanges", "version" ],
         "type" : "object"
       },
+      "AllowancesView" : {
+        "description" : "What the owner lets each sender paired with a consumer do without asking; returned by the /channels/consumers/{realmName}/{consumerName}/assistant/allowances routes",
+        "properties" : {
+          "allowancesRevision" : {
+            "description" : "The allowances' own revision; send it back as allowancesRevision on a change. It moves on every change to any sender's",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "installationId" : {
+            "description" : "The live installation this was read from; send it back as installationId on a change",
+            "type" : "string"
+          },
+          "revision" : {
+            "description" : "That installation's revision; send it back as expectedRevision on a change",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "senders" : {
+            "description" : "The senders allowed something, by thread; empty when none is",
+            "items" : {
+              "$ref" : "#/components/schemas/SenderAllowances"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "allowancesRevision", "installationId", "revision", "senders" ],
+        "type" : "object"
+      },
+      "AllowedTool" : {
+        "description" : "One tool a paired sender may use without the owner being asked",
+        "properties" : {
+          "givenAt" : {
+            "description" : "When the owner allowed it, as an ISO-8601 instant. Allowances do not expire, but one for an API stops counting when the API changes, until it is given again",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "verb" : {
+            "description" : "The tool's name, as a request to approve a call to it gives it",
+            "type" : "string"
+          }
+        },
+        "required" : [ "givenAt", "verb" ],
+        "type" : "object"
+      },
       "AnnotateDryRunRequest" : {
         "description" : "An annotation statement to freeze into a plan, writing nothing; the body of POST /kg/annotations/dry-run",
         "properties" : {
@@ -16123,6 +16167,24 @@
         "required" : [ "kind", "name" ],
         "type" : "object"
       },
+      "SenderAllowances" : {
+        "description" : "One paired sender and the tools they may use without the owner being asked",
+        "properties" : {
+          "thread" : {
+            "description" : "The sender's thread, as it is listed among the consumer's paired threads",
+            "type" : "string"
+          },
+          "tools" : {
+            "description" : "The tools allowed, by name",
+            "items" : {
+              "$ref" : "#/components/schemas/AllowedTool"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "thread", "tools" ],
+        "type" : "object"
+      },
       "SensorBatchRequest" : {
         "description" : "A batch of events the sensor app on the user's machine pushes to POST /sensor/events",
         "properties" : {
@@ -26480,6 +26542,117 @@
           }
         },
         "summary" : "Show a consumer's assistant grant",
+        "tags" : [ "Realm channel assistant" ]
+      }
+    },
+    "/api/v1/channels/consumers/{realmName}/{consumerName}/assistant/allowances" : {
+      "get" : {
+        "description" : "The tools the owner lets each paired sender use without approving each call. Every other call that changes something waits for the owner.",
+        "operationId" : "view_3",
+        "parameters" : [ {
+          "description" : "Name of the captured realm installed in the signed-in owner's world; non-blank, at most 256 UTF-8 bytes, no control characters and not all `*` (400 otherwise). 404 when it has no live installation",
+          "in" : "path",
+          "name" : "realmName",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Name of a consumer the realm declares; same text rules as the realm name. 409 when it has no assistant grant",
+          "in" : "path",
+          "name" : "consumerName",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AllowancesView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Show what paired senders may do without asking",
+        "tags" : [ "Realm channel assistant" ]
+      }
+    },
+    "/api/v1/channels/consumers/{realmName}/{consumerName}/assistant/allowances/give" : {
+      "post" : {
+        "description" : "JSON fields: installationId, expectedRevision, allowancesRevision, thread, verb. 400 when no one tool has that name, it only reads, the owner is asked for it every time, or the sender already has as many tools as one may. An allowance is kept until it is taken back or the sender is unpaired; one for an API stops counting when the API changes, until it is given again.",
+        "operationId" : "give",
+        "parameters" : [ {
+          "description" : "Name of the captured realm installed in the signed-in owner's world; non-blank, at most 256 UTF-8 bytes, no control characters and not all `*` (400 otherwise). 409 when its live installation is not the one named by the body's `installationId` and `expectedRevision`",
+          "in" : "path",
+          "name" : "realmName",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Name of a consumer the realm declares; same text rules as the realm name. 409 when it has no assistant grant, the body's `thread` is not paired with it, or the allowances changed since they were read",
+          "in" : "path",
+          "name" : "consumerName",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AllowancesView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Let a paired sender use a tool without asking",
+        "tags" : [ "Realm channel assistant" ]
+      }
+    },
+    "/api/v1/channels/consumers/{realmName}/{consumerName}/assistant/allowances/take" : {
+      "post" : {
+        "description" : "JSON fields: installationId, expectedRevision, allowancesRevision, thread, verb, which is the name the allowance is listed under. 400 when the sender is not allowed that tool.",
+        "operationId" : "take",
+        "parameters" : [ {
+          "description" : "Name of the captured realm installed in the signed-in owner's world; non-blank, at most 256 UTF-8 bytes, no control characters and not all `*` (400 otherwise). 409 when its live installation is not the one named by the body's `installationId` and `expectedRevision`",
+          "in" : "path",
+          "name" : "realmName",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Name of a consumer the realm declares; same text rules as the realm name. 409 when it has no assistant grant, the body's `thread` is not paired with it, or the allowances changed since they were read",
+          "in" : "path",
+          "name" : "consumerName",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AllowancesView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Ask again before a paired sender uses a tool",
         "tags" : [ "Realm channel assistant" ]
       }
     },
@@ -42868,7 +43041,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:37959"
+    "url" : "http://localhost:38247"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
