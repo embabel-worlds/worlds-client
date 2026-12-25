@@ -2227,7 +2227,7 @@
         "description" : "What the owner lets each sender paired with a consumer do without asking; returned by the /channels/consumers/{realmName}/{consumerName}/assistant/allowances routes",
         "properties" : {
           "allowancesRevision" : {
-            "description" : "The allowances' own revision; send it back as allowancesRevision on a change. It moves on every change to any sender's",
+            "description" : "The allowances' own revision; send it back as allowancesRevision to allow a tool. It moves on every change to any sender's",
             "format" : "int64",
             "type" : "integer"
           },
@@ -12960,7 +12960,7 @@
         "description" : "Every sender paired in the owner's active world; returned by GET /channels/paired-senders",
         "properties" : {
           "allowancesRevision" : {
-            "description" : "The allowances' own revision; send it back as allowancesRevision on a change. Null when the record of them could not be read: the senders are still listed, and nothing is allowed until it can be read",
+            "description" : "The allowances' own revision; send it back as allowancesRevision to allow a tool. Null when the record of them could not be read: the senders are still listed, and nothing is allowed until it can be read",
             "format" : "int64",
             "type" : "integer"
           },
@@ -17820,6 +17820,29 @@
           }
         },
         "required" : [ "frequency", "hour" ],
+        "type" : "object"
+      },
+      "ToolView" : {
+        "description" : "The tool a name calls now, which a paired sender could be let use without the owner being asked; returned by GET /channels/paired-senders/tool",
+        "properties" : {
+          "operation" : {
+            "$ref" : "#/components/schemas/PairedSenderOperation",
+            "description" : "The API operation the name calls; null when it calls an MCP server's tool"
+          },
+          "server" : {
+            "description" : "The MCP server whose tool the name calls, as its tools' names spell it; null when it calls an API's operation",
+            "type" : "string"
+          },
+          "tool" : {
+            "description" : "Which tool this is, as a mark that differs when the name calls another tool, or an API that has changed; send it back as tool to allow it",
+            "type" : "string"
+          },
+          "verb" : {
+            "description" : "The name an allowance of the tool is listed under. To allow it, send the name this was read for, which can differ and may be the only one that calls the tool",
+            "type" : "string"
+          }
+        },
+        "required" : [ "tool", "verb" ],
         "type" : "object"
       },
       "TourDeletedResponse" : {
@@ -23409,7 +23432,17 @@
             "description" : "No authenticated principal"
           },
           "404" : {
-            "description" : "No signed agent of that name holds such a duty"
+            "description" : "No agent of that name holds such a duty"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The agent holds the duty only in changes nobody has signed, as an agent just drafted does. Sign it, then check again"
           }
         },
         "summary" : "Check one of an agent's duties now",
@@ -26847,7 +26880,7 @@
     },
     "/api/v1/channels/consumers/{realmName}/{consumerName}/assistant/allowances/give" : {
       "post" : {
-        "description" : "JSON fields: installationId, expectedRevision, allowancesRevision, thread, verb. 400 when no one tool has that name, it only reads, the owner is asked for it every time, or the sender already has as many tools as one may. An allowance is kept until it is taken back or the sender is unpaired; one for an API stops counting when the API changes, until it is given again.",
+        "description" : "JSON fields: installationId, expectedRevision, allowancesRevision, thread, verb and tool: the name GET /channels/paired-senders/tool was read for, and the mark it answered as tool. 409 when the name calls another tool by now. 400 when no one tool has that name, it only reads, the owner is asked for it every time, or the sender already has as many tools as one may. An allowance is kept until it is taken back or the sender is unpaired; one for an API stops counting when the API changes, until it is given again.",
         "operationId" : "give",
         "parameters" : [ {
           "description" : "Name of the captured realm installed in the signed-in owner's world; non-blank, at most 256 UTF-8 bytes, no control characters and not all `*` (400 otherwise). 409 when its live installation is not the one named by the body's `installationId` and `expectedRevision`",
@@ -26884,7 +26917,7 @@
     },
     "/api/v1/channels/consumers/{realmName}/{consumerName}/assistant/allowances/take" : {
       "post" : {
-        "description" : "JSON fields: installationId, expectedRevision, allowancesRevision, thread, verb, which is the name the allowance is listed under. 400 when the sender is not allowed that tool.",
+        "description" : "JSON fields: installationId, expectedRevision, thread, verb, which is the name the allowance is listed under. It is done whatever else changed in the allowances. 400 when the sender is not allowed that tool.",
         "operationId" : "take",
         "parameters" : [ {
           "description" : "Name of the captured realm installed in the signed-in owner's world; non-blank, at most 256 UTF-8 bytes, no control characters and not all `*` (400 otherwise). 409 when its live installation is not the one named by the body's `installationId` and `expectedRevision`",
@@ -26895,7 +26928,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "Name of a consumer the realm declares; same text rules as the realm name. 409 when it has no assistant grant, the body's `thread` is not paired with it, or the allowances changed since they were read",
+          "description" : "Name of a consumer the realm declares; same text rules as the realm name. 409 when it has no assistant grant or the body's `thread` is not paired with it",
           "in" : "path",
           "name" : "consumerName",
           "required" : true,
@@ -27345,6 +27378,35 @@
           }
         },
         "summary" : "List every paired sender and what they may do without asking",
+        "tags" : [ "Realm channel assistant" ]
+      }
+    },
+    "/api/v1/channels/paired-senders/tool" : {
+      "get" : {
+        "description" : "Answers a mark of the tool, which giving the allowance sends back, so the owner allows the tool they were shown. It may start the world's MCP servers to find the tool. 400 when no one tool has that name, it only reads, or the owner is asked for it every time. 409 when the name came to call another tool while it was read, so it is to be read again.",
+        "operationId" : "pairedSenderTool",
+        "parameters" : [ {
+          "description" : "The tool's name, as a request to approve a call to it, an allowance or the log of paired senders' turns gives it; 400 without one",
+          "in" : "query",
+          "name" : "verb",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToolView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Show the tool a name calls now, before a paired sender is let use it",
         "tags" : [ "Realm channel assistant" ]
       }
     },
@@ -43441,7 +43503,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:40061"
+    "url" : "http://localhost:45823"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
