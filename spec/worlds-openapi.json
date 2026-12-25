@@ -1288,6 +1288,11 @@
             "description" : "Username of the person who approved or rejected it; null while pending, for an expired request, and for one rejected because its paired sender was unpaired",
             "type" : "string"
           },
+          "decidedThrough" : {
+            "description" : "Where decidedBy decided it: CONSOLE (a page or the desktop app), API (a program, with a key, a token or a password), TELEGRAM, or ASSISTANT (an assistant or MCP client passed on what they said); null when decidedBy is, and for a request decided before this was recorded",
+            "enum" : [ "CONSOLE", "API", "TELEGRAM", "ASSISTANT" ],
+            "type" : "string"
+          },
           "detail" : {
             "description" : "What would happen and why, in the business's words; what the approver reads first",
             "type" : "string"
@@ -43503,7 +43508,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:45823"
+    "url" : "http://localhost:36751"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
