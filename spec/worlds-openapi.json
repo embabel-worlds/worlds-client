@@ -12840,6 +12840,119 @@
         "required" : [ "consumer", "installationId", "realm", "thread", "worldId" ],
         "type" : "object"
       },
+      "PairedCall" : {
+        "description" : "A call a paired sender's turn made that changes something",
+        "properties" : {
+          "args" : {
+            "description" : "Its arguments as JSON with secrets masked, shortened when long if it ran without asking; null when they could not be masked",
+            "type" : "string"
+          },
+          "at" : {
+            "description" : "When it was made or asked for, as an ISO-8601 instant",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "outcome" : {
+            "description" : "What became of it. Without asking, as the owner allows it: ALLOWED (it answered), ALLOWED_GAVE_ERROR (it may still have done something), ALLOWED_NO_ANSWER (no answer is recorded). Asked for: WAITING, APPROVED (and done), APPROVED_NOT_DONE, APPROVED_NOT_KNOWN (it may have been done), REJECTED, EXPIRED",
+            "enum" : [ "ALLOWED", "ALLOWED_GAVE_ERROR", "ALLOWED_NO_ANSWER", "WAITING", "APPROVED", "APPROVED_NOT_DONE", "APPROVED_NOT_KNOWN", "REJECTED", "EXPIRED" ],
+            "type" : "string"
+          },
+          "requestId" : {
+            "description" : "Id of the request the owner was asked with; null for a call that ran without asking",
+            "type" : "string"
+          },
+          "verb" : {
+            "description" : "The tool, by the name it is called by",
+            "type" : "string"
+          }
+        },
+        "required" : [ "at", "outcome", "verb" ],
+        "type" : "object"
+      },
+      "PairedTurn" : {
+        "description" : "One turn of a paired sender with the owner's assistant. What was said is not kept",
+        "properties" : {
+          "calls" : {
+            "description" : "The calls it made that change something, in order",
+            "items" : {
+              "$ref" : "#/components/schemas/PairedCall"
+            },
+            "type" : "array"
+          },
+          "callsNotKept" : {
+            "description" : "How many more ran without asking than are kept",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "endedAt" : {
+            "description" : "When it ended, as an ISO-8601 instant; null when that is not recorded",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "sender" : {
+            "$ref" : "#/components/schemas/PairedAsker",
+            "description" : "Whose turn it was"
+          },
+          "startedAt" : {
+            "description" : "When it began, as an ISO-8601 instant; for a turn not recorded, when it first asked for something",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "How it ended. REPLIED (the assistant answered; whether that was sent is not known), NO_REPLY, FAILED, NO_END_RECORDED (still running, cut off, or its end could not be written), NOT_RECORDED (known only by what it asked for)",
+            "enum" : [ "REPLIED", "NO_REPLY", "FAILED", "NO_END_RECORDED", "NOT_RECORDED" ],
+            "type" : "string"
+          },
+          "turnId" : {
+            "description" : "Id of the turn",
+            "type" : "string"
+          }
+        },
+        "required" : [ "calls", "callsNotKept", "sender", "startedAt", "state", "turnId" ],
+        "type" : "object"
+      },
+      "PairedTurnPage" : {
+        "description" : "A page of paired senders' turns, newest first",
+        "properties" : {
+          "entriesNotWritten" : {
+            "description" : "How many entries could ever not be written; a turn or a call may be missing or show no end. One not counted in the log yet is forgotten if the host stops",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lastMissingAt" : {
+            "description" : "When a turn was last dropped or an entry last not written, as an ISO-8601 instant; null when none was",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "nextBefore" : {
+            "description" : "Pass as `before` for the turns before these; null when there are none",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "turns" : {
+            "description" : "The turns, newest first",
+            "items" : {
+              "$ref" : "#/components/schemas/PairedTurn"
+            },
+            "type" : "array"
+          },
+          "turnsDropped" : {
+            "description" : "How many turns were ever dropped to make room for later ones of the same sender",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unreadable" : {
+            "description" : "What could not be read just now, or only in part, so may be missing from these turns",
+            "items" : {
+              "enum" : [ "TURNS", "REQUESTS" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "entriesNotWritten", "turns", "turnsDropped", "unreadable" ],
+        "type" : "object"
+      },
       "PairingCode" : {
         "description" : "A single-use pairing code minted by POST .../assistant/pairing and shown only in this response; a sender sends 'pair <code>' on the channel to be answered",
         "properties" : {
@@ -37270,6 +37383,59 @@
         "tags" : [ "OpenAI-compatible" ]
       }
     },
+    "/api/v1/paired-turns" : {
+      "get" : {
+        "description" : "Turns, newest first, each with the calls it made that change something and what became of them. One asked for again while it waits is in the turn that asked first.",
+        "operationId" : "pairedTurns",
+        "parameters" : [ {
+          "description" : "How many turns, 1 to 200; more when several began at the same instant as the last",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "`nextBefore` of the page before, for the turns that began before it; leave out for the newest",
+          "in" : "query",
+          "name" : "before",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairedTurnPage"
+                }
+              }
+            },
+            "description" : "A page of turns"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DispatchedError"
+                }
+              }
+            },
+            "description" : "`limit` is not from 1 to 200, or `before` is not an instant"
+          },
+          "401" : {
+            "description" : "Not authenticated"
+          }
+        },
+        "summary" : "What the senders you paired did with your assistant",
+        "tags" : [ "Requests" ]
+      }
+    },
     "/api/v1/profile" : {
       "get" : {
         "operationId" : "profile",
@@ -43149,7 +43315,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:37047"
+    "url" : "http://localhost:33773"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
