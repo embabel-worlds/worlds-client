@@ -2194,6 +2194,35 @@
         "required" : [ "authoritySummary", "avatar", "checkFiles", "checks", "duties", "identity", "job", "name", "needs", "operators", "origin", "owners", "routines", "routing", "rules", "stage", "stageText", "state", "sweeps", "unsignedChanges", "version" ],
         "type" : "object"
       },
+      "AllowanceView" : {
+        "description" : "One tool a paired sender may use without the owner being asked, and what it does now",
+        "properties" : {
+          "givenAt" : {
+            "description" : "When the owner allowed it, as an ISO-8601 instant",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "operation" : {
+            "$ref" : "#/components/schemas/PairedSenderOperation",
+            "description" : "The API operation the name calls now; null when it calls none, or none that can be told"
+          },
+          "server" : {
+            "description" : "The MCP server whose tool the name calls now or, when the state is UNKNOWN, whose tool was allowed, as its tools' names spell it; null when neither",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "COUNTS: calls to the tool are made without asking. CHANGED: the name now calls another tool than the one allowed, such as an API's operation after the API changed, so the owner is asked again; giving the allowance again allows this one. STOPPED: the name now calls no tool the owner could allow, or none at all, so the allowance does nothing and, as things are loaded now, can't be given again. ONLY_READS: the tool now only reads, so its calls are made without asking and need no allowance. UNKNOWN: the tool's MCP server offers no tools now, as it has not started or failed to, so whether it counts is not known",
+            "enum" : [ "COUNTS", "CHANGED", "STOPPED", "ONLY_READS", "UNKNOWN" ],
+            "type" : "string"
+          },
+          "verb" : {
+            "description" : "The tool's name; send it back as verb to take the allowance back",
+            "type" : "string"
+          }
+        },
+        "required" : [ "givenAt", "state", "verb" ],
+        "type" : "object"
+      },
       "AllowancesView" : {
         "description" : "What the owner lets each sender paired with a consumer do without asking; returned by the /channels/consumers/{realmName}/{consumerName}/assistant/allowances routes",
         "properties" : {
@@ -12867,6 +12896,83 @@
           }
         },
         "required" : [ "at", "outcome", "verb" ],
+        "type" : "object"
+      },
+      "PairedSenderOperation" : {
+        "description" : "An operation of an API, as the API's document declares it",
+        "properties" : {
+          "api" : {
+            "description" : "The API's name",
+            "type" : "string"
+          },
+          "method" : {
+            "description" : "The HTTP method, in upper case",
+            "type" : "string"
+          },
+          "path" : {
+            "description" : "The path, as the document writes it, with its parameters in braces",
+            "type" : "string"
+          },
+          "writes" : {
+            "description" : "What the operation writes, in the realm's words; null when the realm does not say",
+            "type" : "string"
+          }
+        },
+        "required" : [ "api", "method", "path" ],
+        "type" : "object"
+      },
+      "PairedSenderView" : {
+        "description" : "One paired sender: the realm's consumer they come through, and what they may do without the owner being asked",
+        "properties" : {
+          "allowances" : {
+            "description" : "The tools allowed, by name; empty when none is, and when allowancesRevision is null",
+            "items" : {
+              "$ref" : "#/components/schemas/AllowanceView"
+            },
+            "type" : "array"
+          },
+          "consumerName" : {
+            "description" : "The realm's consumer that answers the sender",
+            "type" : "string"
+          },
+          "installationId" : {
+            "description" : "The realm's live installation; send it back as installationId on a change",
+            "type" : "string"
+          },
+          "realmName" : {
+            "description" : "The realm whose channel the sender writes on",
+            "type" : "string"
+          },
+          "revision" : {
+            "description" : "That installation's revision; send it back as expectedRevision on a change",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "thread" : {
+            "description" : "The sender's thread, as the realm reports it",
+            "type" : "string"
+          }
+        },
+        "required" : [ "allowances", "consumerName", "installationId", "realmName", "revision", "thread" ],
+        "type" : "object"
+      },
+      "PairedSendersView" : {
+        "description" : "Every sender paired in the owner's active world; returned by GET /channels/paired-senders",
+        "properties" : {
+          "allowancesRevision" : {
+            "description" : "The allowances' own revision; send it back as allowancesRevision on a change. Null when the record of them could not be read: the senders are still listed, and nothing is allowed until it can be read",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "senders" : {
+            "description" : "The paired senders, by realm, consumer and thread; empty when none is",
+            "items" : {
+              "$ref" : "#/components/schemas/PairedSenderView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "senders" ],
         "type" : "object"
       },
       "PairedTurn" : {
@@ -27220,6 +27326,26 @@
         },
         "summary" : "Unbind a declared credential",
         "tags" : [ "Realm channel credentials" ]
+      }
+    },
+    "/api/v1/channels/paired-senders" : {
+      "get" : {
+        "description" : "Covers the realms installed in the signed-in owner's active world. Each allowance says whether it still counts and what its tool does now. Reading this starts no MCP server, so an allowance for a tool of one that has not started, or failed to, is UNKNOWN.",
+        "operationId" : "pairedSenders",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairedSendersView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List every paired sender and what they may do without asking",
+        "tags" : [ "Realm channel assistant" ]
       }
     },
     "/api/v1/channels/sources/{realmName}" : {
@@ -43315,7 +43441,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:33773"
+    "url" : "http://localhost:40061"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
