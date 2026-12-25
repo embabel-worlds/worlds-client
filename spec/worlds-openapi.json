@@ -9436,7 +9436,7 @@
               },
               "type" : "array"
             },
-            "description" : "Each named group -> the words that named it, tier first: name:, label:, vocabulary:, shared:, weak:, keyword: or companion:.",
+            "description" : "Each named group -> the words that named it, tier first: name:, label:, vocabulary:, shared:, weak:, keyword: or companion:; ranked: and why in a large world.",
             "type" : "object"
           },
           "resolvedBy" : {
@@ -42868,7 +42868,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:43073"
+    "url" : "http://localhost:41399"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
