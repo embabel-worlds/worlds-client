@@ -1404,7 +1404,7 @@
             "type" : "string"
           },
           "status" : {
-            "description" : "PENDING until decided; then APPROVED (the verb succeeded), FAILED (approved, but it did not happen: refused before it was sent, or answered with a 4xx), UNKNOWN (approved and sent, but no answer says whether it happened; never sent again unless it carried its Idempotency-Key, and a person may resolve it as APPROVED or FAILED after checking), REJECTED, or EXPIRED (nobody answered before expiresAt)",
+            "description" : "PENDING until decided; then APPROVED (the verb succeeded), FAILED (approved, but it did not happen: refused before it was sent, answered with a 4xx, or answered that nothing was done), UNKNOWN (approved and sent, but not known to be done, or only part of it may be; never sent again unless it carried its Idempotency-Key, and a person may resolve it as APPROVED or FAILED after checking), REJECTED, or EXPIRED (nobody answered before expiresAt)",
             "enum" : [ "PENDING", "APPROVED", "FAILED", "UNKNOWN", "REJECTED", "EXPIRED" ],
             "type" : "string"
           },
@@ -5976,7 +5976,7 @@
           },
           "request" : {
             "$ref" : "#/components/schemas/AgentRequest",
-            "description" : "The request after the decision — APPROVED, REJECTED, FAILED when the approved verb call did not happen, or UNKNOWN when it was sent and no answer said whether it happened. Null when the decision was refused."
+            "description" : "The request after the decision — APPROVED, REJECTED, FAILED when the approved verb call did not happen, or UNKNOWN when it was sent and it is not known whether all of it was done. Null when the decision was refused."
           }
         },
         "type" : "object"
@@ -43508,7 +43508,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:43135"
+    "url" : "http://localhost:37633"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
