@@ -18614,7 +18614,7 @@
         "description" : "A declared bind variable of a saved view, referenced as $name in its Cypher and supplied per invocation, keyed by that name wherever a view's params are declared or listed",
         "properties" : {
           "choices" : {
-            "description" : "The fixed set of values this param accepts — rendered as a select, enforced at invocation. Absent = any value of the declared type.",
+            "description" : "The fixed set of values this param accepts — rendered as a select, enforced at invocation. For a list type, the values each item may take. Absent = any value of the declared type.",
             "items" : { },
             "type" : "array"
           },
@@ -18631,8 +18631,8 @@
           },
           "type" : {
             "default" : "string",
-            "description" : "The coercion applied to supplied values, and the form control a UI renders (int/number a number field, boolean a checkbox, date a date picker). float and double are aliases of number.",
-            "enum" : [ "string", "int", "number", "float", "double", "boolean", "date" ],
+            "description" : "The coercion applied to supplied values, and the form control a UI renders (int/number a number field, boolean a checkbox, date a date picker). float and double are aliases of number. A type followed by [] takes a list, passed as a JSON array or as comma-separated text, each item coerced as the type before the [].",
+            "enum" : [ "string", "int", "number", "float", "double", "boolean", "date", "string[]", "int[]", "number[]", "float[]", "double[]", "boolean[]", "date[]" ],
             "type" : "string"
           }
         },
@@ -43508,7 +43508,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:39503"
+    "url" : "http://localhost:40281"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
