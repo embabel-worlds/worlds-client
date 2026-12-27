@@ -31082,7 +31082,7 @@
                 }
               }
             },
-            "description" : "Nothing was fetched: the address is on this computer's local network, which the desktop fetches only once the person says so. status is `confirm`; send the request again with `host` added to `confirmedHosts` to fetch it. It is asked before any work starts. On the synchronous URL ingest a page that redirects to another local host is answered 428 again for that host; a job meeting one fails, naming Settings → Documents"
+            "description" : "Nothing was fetched: the address is on this computer's local network, which the desktop fetches only once the person says so. status is `confirm`; send the request again with `host` added to `confirmedHosts` to fetch it. It is asked before any work starts. On the synchronous URL ingest a page that redirects to another local host is answered 428 again for that host; a job meeting one fails, naming Settings → Documents; if a docs collection job meets one at a page its llms.txt links to, it reads the other pages first, then fails as landed in part"
           },
           "503" : {
             "content" : {
@@ -31153,7 +31153,7 @@
                 }
               }
             },
-            "description" : "Nothing was fetched: the address is on this computer's local network, which the desktop fetches only once the person says so. status is `confirm`; send the request again with `host` added to `confirmedHosts` to fetch it. It is asked before any work starts. On the synchronous URL ingest a page that redirects to another local host is answered 428 again for that host; a job meeting one fails, naming Settings → Documents"
+            "description" : "Nothing was fetched: the address is on this computer's local network, which the desktop fetches only once the person says so. status is `confirm`; send the request again with `host` added to `confirmedHosts` to fetch it. It is asked before any work starts. On the synchronous URL ingest a page that redirects to another local host is answered 428 again for that host; a job meeting one fails, naming Settings → Documents; if a docs collection job meets one at a page its llms.txt links to, it reads the other pages first, then fails as landed in part"
           },
           "503" : {
             "content" : {
@@ -31578,7 +31578,7 @@
                 }
               }
             },
-            "description" : "Nothing was fetched: the address is on this computer's local network, which the desktop fetches only once the person says so. status is `confirm`; send the request again with `host` added to `confirmedHosts` to fetch it. It is asked before any work starts. On the synchronous URL ingest a page that redirects to another local host is answered 428 again for that host; a job meeting one fails, naming Settings → Documents"
+            "description" : "Nothing was fetched: the address is on this computer's local network, which the desktop fetches only once the person says so. status is `confirm`; send the request again with `host` added to `confirmedHosts` to fetch it. It is asked before any work starts. On the synchronous URL ingest a page that redirects to another local host is answered 428 again for that host; a job meeting one fails, naming Settings → Documents; if a docs collection job meets one at a page its llms.txt links to, it reads the other pages first, then fails as landed in part"
           },
           "500" : {
             "content" : {
@@ -43589,7 +43589,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:34341"
+    "url" : "http://localhost:44827"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
