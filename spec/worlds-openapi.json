@@ -8994,6 +8994,10 @@
             "description" : "The realm's directory name",
             "type" : "string"
           },
+          "needsUpdate" : {
+            "description" : "True when its functions, and anything in it that uses them, do not run until its author updates it",
+            "type" : "boolean"
+          },
           "source" : {
             "description" : "What to install it from: a git clone URL or registry identifier",
             "type" : "string"
@@ -9003,7 +9007,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "description", "name", "source" ],
+        "required" : [ "description", "name", "needsUpdate", "source" ],
         "type" : "object"
       },
       "InstallationView" : {
@@ -14248,6 +14252,10 @@
             "description" : "The realm's name, which every other realm route is keyed by",
             "type" : "string"
           },
+          "needsUpdate" : {
+            "description" : "True when the realm's functions, and anything in it that uses them, do not run until the realm is updated. Its problems say so in a sentence",
+            "type" : "boolean"
+          },
           "problems" : {
             "description" : "How many problems were found loading it; GET /realms/{name}/problems lists them",
             "format" : "int32",
@@ -14277,7 +14285,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "author", "category", "categoryIcon", "categoryLabel", "description", "heldBack", "iconUrl", "installed", "latestVersion", "maturity", "missingSources", "name", "problems", "provider", "source", "tags", "url", "version" ],
+        "required" : [ "author", "category", "categoryIcon", "categoryLabel", "description", "heldBack", "iconUrl", "installed", "latestVersion", "maturity", "missingSources", "name", "needsUpdate", "problems", "provider", "source", "tags", "url", "version" ],
         "type" : "object"
       },
       "RealmLogEntry" : {
@@ -20339,7 +20347,7 @@
     },
     "/api/v1/actions" : {
       "get" : {
-        "description" : "Returns every action the planner knows about, with its input/output types and whether it can be deleted from here. 'deletable' is true only for actions whose YAML lives directly under this world's config/actions directory — realm-shipped and platform-defined actions report false.",
+        "description" : "Returns every action the planner knows about for the signed-in user, with its input/output types and whether it can be deleted from here. 'deletable' is true only for actions whose YAML lives directly under this world's config/actions directory — realm-shipped and platform-defined actions report false.",
         "operationId" : "listActions_1",
         "responses" : {
           "200" : {
@@ -22185,7 +22193,7 @@
     },
     "/api/v1/agent-platform/agents" : {
       "get" : {
-        "description" : "Returns every agent the platform hosts, each with its own actions and goals nested inline.",
+        "description" : "Returns the application's agents and the one holding the signed-in user's world, each with its own actions and goals nested inline.",
         "operationId" : "listAgents_1",
         "responses" : {
           "200" : {
@@ -22208,7 +22216,7 @@
     },
     "/api/v1/agent-platform/goals" : {
       "get" : {
-        "description" : "Returns every goal the planner knows about, with its tags, example phrasings, and output type.",
+        "description" : "Returns every goal the planner knows about for the signed-in user, with its tags, example phrasings, and output type.",
         "operationId" : "listGoals",
         "responses" : {
           "200" : {
@@ -30295,7 +30303,7 @@
     },
     "/api/v1/diagnostics" : {
       "get" : {
-        "description" : "Returns conversation transcript, LLM-filtered logs, and world state. Makes an LLM call to filter the logs; the diagnosis itself is only produced by the /text variant.",
+        "description" : "Returns conversation transcript, LLM-filtered logs (for an administrator only; empty for anyone else), and world state. Makes an LLM call to filter the logs; the diagnosis itself is only produced by the /text variant.",
         "operationId" : "diagnose",
         "responses" : {
           "200" : {
@@ -33106,7 +33114,7 @@
       "post" : {
         "operationId" : "dryRun",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -33175,7 +33183,7 @@
       "post" : {
         "operationId" : "apply",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -33241,7 +33249,7 @@
       "post" : {
         "operationId" : "undo",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -33308,7 +33316,7 @@
         "description" : "`scope` names a declared scope (a focus) to answer WITHIN: generation and view selection see only that scope's realms, plus the spine. Not a captured query scope. Omitted, the question's own words decide what is shown; the whole world never is.",
         "operationId" : "ask",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -33385,7 +33393,7 @@
       "get" : {
         "operationId" : "askScopes",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -33434,7 +33442,7 @@
       "post" : {
         "operationId" : "createAskScope",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -33513,7 +33521,7 @@
       "delete" : {
         "operationId" : "deleteAskScope",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -33590,7 +33598,7 @@
         "description" : "The rule set's derived label is visible to the query as an ordinary label; nothing persists. Invalid rule sets are refused with the validator's messages.",
         "operationId" : "derive",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -33717,7 +33725,7 @@
         "description" : "Three modes: background=true returns a run handle immediately and may park awaiting input; waitSeconds=N watches for that long then returns a run handle; with neither, the call is fully synchronous.",
         "operationId" : "execute",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -33808,7 +33816,7 @@
       "post" : {
         "operationId" : "generate",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -33946,7 +33954,7 @@
       "post" : {
         "operationId" : "kill",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34003,7 +34011,7 @@
         "description" : "Introspects, plans, compiles and quotes. No step runs, no model is called and no source is read, so it is safe to call as the goal is typed — except that a `question` costs the one model call that writes its goal. Unreachable goals, ties and refusals are 200 answers, not errors.",
         "operationId" : "planGoal",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34073,7 +34081,7 @@
         "description" : "Plans exactly as `/plan` does and, when the outcome is `planned`, executes the compiled statement through the same path views and queries take, adding its rows and warnings. Any other outcome comes back unchanged and nothing runs.",
         "operationId" : "runGoalPlan",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34142,7 +34150,7 @@
       "post" : {
         "operationId" : "refine",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34219,7 +34227,7 @@
       "get" : {
         "operationId" : "runs_1",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34270,7 +34278,7 @@
       "get" : {
         "operationId" : "run_7",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34336,7 +34344,7 @@
       "post" : {
         "operationId" : "answer",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34433,7 +34441,7 @@
       "get" : {
         "operationId" : "schema",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34481,7 +34489,7 @@
       "get" : {
         "operationId" : "propertyValues",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34685,7 +34693,7 @@
       "post" : {
         "operationId" : "validate",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34744,7 +34752,7 @@
       "post" : {
         "operationId" : "whatIf",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34813,7 +34821,7 @@
       "get" : {
         "operationId" : "views_1",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34862,7 +34870,7 @@
       "post" : {
         "operationId" : "saveView",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34931,7 +34939,7 @@
       "delete" : {
         "operationId" : "deleteView",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -34997,7 +35005,7 @@
       "post" : {
         "operationId" : "generateViewContract",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -35073,7 +35081,7 @@
       "post" : {
         "operationId" : "viewInvocation",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -35159,7 +35167,7 @@
       "delete" : {
         "operationId" : "unpin",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -35223,7 +35231,7 @@
       "put" : {
         "operationId" : "promoteView",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -35320,7 +35328,7 @@
       "post" : {
         "operationId" : "refreshView",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -35376,7 +35384,7 @@
       "post" : {
         "operationId" : "replanView",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -35442,7 +35450,7 @@
       "post" : {
         "operationId" : "runView",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -36292,7 +36300,7 @@
       "get" : {
         "operationId" : "list",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -36338,7 +36346,7 @@
       "put" : {
         "operationId" : "create",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -36397,7 +36405,7 @@
       "post" : {
         "operationId" : "briefing",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -36455,7 +36463,7 @@
       "post" : {
         "operationId" : "chat",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -36614,7 +36622,7 @@
       "post" : {
         "operationId" : "present",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -36680,7 +36688,7 @@
       "post" : {
         "operationId" : "run_2",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -36746,7 +36754,7 @@
       "post" : {
         "operationId" : "views",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -36812,7 +36820,7 @@
       "post" : {
         "operationId" : "renderView",
         "parameters" : [ {
-          "description" : "Optional, and never needed: the call always acts as the signed-in principal. Naming the principal changes nothing; naming anyone else is refused with 403.",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -37159,7 +37167,7 @@
         "description" : "`status` is DONE, TODO or UNKNOWN. UNKNOWN means the step's own query could not be answered — `detail` says why — and must not be shown as outstanding work: a surface that nags on a broken query nags hardest when the appliance is least well.",
         "operationId" : "nextSteps",
         "parameters" : [ {
-          "description" : "Username whose world is read; when it names an existing user it is used even if the request is authenticated as someone else. Omitted, blank or unknown, the authenticated user is used; 401 when neither resolves to a user",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -37196,7 +37204,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "Username whose world the dismissal is recorded in, and whose list comes back; when it names an existing user it is used even if the request is authenticated as someone else. Omitted, blank or unknown, the authenticated user is used; 401 when neither resolves to a user",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -40874,7 +40882,7 @@
         "description" : "Shipped, realm-contributed and user-saved alike. `presentation` is whatever the tour's YAML declared, carried through untouched — the client owns that vocabulary.",
         "operationId" : "list_8",
         "parameters" : [ {
-          "description" : "Username to act as, whose world holds the tours; when it resolves to a user it is used in preference to the authenticated principal. Omitted or blank, the authenticated principal acts; 401 when neither resolves",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -40906,7 +40914,7 @@
         "description" : "`yaml` carries a tour FILE, not a JSON rendering of a tour: the exchange format and the storage format are the same thing, so what is imported is what a realm would ship and what `/export` returned. A name a realm or this world already owns is refused with 409 rather than written, because the loader keeps what it finds and the write would never load.",
         "operationId" : "import",
         "parameters" : [ {
-          "description" : "Username to act as, whose world holds the tours; when it resolves to a user it is used in preference to the authenticated principal. Omitted or blank, the authenticated principal acts; 401 when neither resolves",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -40967,7 +40975,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "Username to act as, whose world holds the tours; when it resolves to a user it is used in preference to the authenticated principal. Omitted or blank, the authenticated principal acts; 401 when neither resolves",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -41007,7 +41015,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "Username to act as, whose world holds the tours; when it resolves to a user it is used in preference to the authenticated principal. Omitted or blank, the authenticated principal acts; 401 when neither resolves",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -41066,7 +41074,7 @@
             "type" : "integer"
           }
         }, {
-          "description" : "Username to act as, whose world holds the tours; when it resolves to a user it is used in preference to the authenticated principal. Omitted or blank, the authenticated principal acts; 401 when neither resolves",
+          "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
           "in" : "query",
           "name" : "username",
           "required" : false,
@@ -43508,7 +43516,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:36911"
+    "url" : "http://localhost:41437"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
