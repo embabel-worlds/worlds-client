@@ -6528,6 +6528,13 @@
       "DocsCollectionIngestRequest" : {
         "description" : "What `POST /documents/ingests/collection` reads: where a project's docs are",
         "properties" : {
+          "confirmedHosts" : {
+            "description" : "Hosts on the local network the person said yes to for this request, each from an earlier 428; honoured on the desktop only. Trimmed, blanks dropped; at most 16, each at most 253 characters",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "tags" : {
             "description" : "Tags to put on every page and its chunks. Blanks are dropped and duplicates collapsed; absent means none",
             "items" : {
@@ -6540,7 +6547,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "url" ],
+        "required" : [ "confirmedHosts", "url" ],
         "type" : "object"
       },
       "DocumentEmbeddingsUnavailable" : {
@@ -11631,6 +11638,27 @@
           }
         },
         "required" : [ "name", "nodes" ],
+        "type" : "object"
+      },
+      "LocalNetworkConfirmation" : {
+        "description" : "A question rather than a refusal: the address is on the person's local network, which a desktop fetches only once they say so. Send the same request again with `host` added to `confirmedHosts`",
+        "properties" : {
+          "host" : {
+            "description" : "The host to confirm: the value to add to `confirmedHosts`",
+            "example" : "wiki.local",
+            "type" : "string"
+          },
+          "message" : {
+            "description" : "The question, in words to show the person",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "Always `confirm`",
+            "example" : "confirm",
+            "type" : "string"
+          }
+        },
+        "required" : [ "host", "message", "status" ],
         "type" : "object"
       },
       "LogEntry" : {
@@ -18308,6 +18336,13 @@
       "UrlIngestRequest" : {
         "description" : "Body of `POST /documents/url` and `POST /documents/ingests/url`: a page or file to fetch and ingest into the caller's world.",
         "properties" : {
+          "confirmedHosts" : {
+            "description" : "Hosts on the local network the person said yes to for this request, each from an earlier 428; honoured on the desktop only. Trimmed, blanks dropped; at most 16, each at most 253 characters",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "fromOrgDomain" : {
             "description" : "Domain of the organisation the document is really from, recorded as its publisher. Absent or blank means the URL's host",
             "type" : "string"
@@ -18324,7 +18359,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "url" ],
+        "required" : [ "confirmedHosts", "url" ],
         "type" : "object"
       },
       "UserContextView" : {
@@ -31019,7 +31054,7 @@
                 }
               }
             },
-            "description" : "Refused before anything was read: no address, or not an http or https address"
+            "description" : "Refused before anything was read: no address, not an http or https address, or `confirmedHosts` past its limits"
           },
           "409" : {
             "content" : {
@@ -31030,6 +31065,16 @@
               }
             },
             "description" : "Nothing can embed; not started"
+          },
+          "428" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LocalNetworkConfirmation"
+                }
+              }
+            },
+            "description" : "Nothing was fetched: the address is on this computer's local network, which the desktop fetches only once the person says so. status is `confirm`; send the request again with `host` added to `confirmedHosts` to fetch it. It is asked before any work starts. On the synchronous URL ingest a page that redirects to another local host is answered 428 again for that host; a job meeting one fails, naming Settings → Documents"
           },
           "503" : {
             "content" : {
@@ -31080,7 +31125,7 @@
                 }
               }
             },
-            "description" : "Refused before anything was read: only http, https and file URLs are ingested, and a file only from the world's data folder, its named folders or a shared folder under /local. status is `refused`; message says which"
+            "description" : "Refused before anything was read: only http, https and file URLs are ingested, and a file only from the world's data folder, its named folders or a shared folder under /local; `confirmedHosts` holds at most 16 hosts of at most 253 characters each. status is `refused`; message says which"
           },
           "409" : {
             "content" : {
@@ -31091,6 +31136,16 @@
               }
             },
             "description" : "Nothing can embed; not started"
+          },
+          "428" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LocalNetworkConfirmation"
+                }
+              }
+            },
+            "description" : "Nothing was fetched: the address is on this computer's local network, which the desktop fetches only once the person says so. status is `confirm`; send the request again with `host` added to `confirmedHosts` to fetch it. It is asked before any work starts. On the synchronous URL ingest a page that redirects to another local host is answered 428 again for that host; a job meeting one fails, naming Settings → Documents"
           },
           "503" : {
             "content" : {
@@ -31495,7 +31550,7 @@
                 }
               }
             },
-            "description" : "Refused before anything was read: only http, https and file URLs are ingested, and a file only from the world's data folder, its named folders or a shared folder under /local. status is `refused`; message says which"
+            "description" : "Refused before anything was read: only http, https and file URLs are ingested, and a file only from the world's data folder, its named folders or a shared folder under /local; `confirmedHosts` holds at most 16 hosts of at most 253 characters each. status is `refused`; message says which. A server also refuses an address that is not public unless its operator allowed it"
           },
           "409" : {
             "content" : {
@@ -31506,6 +31561,16 @@
               }
             },
             "description" : "No embedding model is set, so nothing could be searched: the reason names the command that sets one"
+          },
+          "428" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LocalNetworkConfirmation"
+                }
+              }
+            },
+            "description" : "Nothing was fetched: the address is on this computer's local network, which the desktop fetches only once the person says so. status is `confirm`; send the request again with `host` added to `confirmedHosts` to fetch it. It is asked before any work starts. On the synchronous URL ingest a page that redirects to another local host is answered 428 again for that host; a job meeting one fails, naming Settings → Documents"
           },
           "500" : {
             "content" : {
@@ -43516,7 +43581,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:39949"
+    "url" : "http://localhost:34825"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
