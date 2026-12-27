@@ -10421,6 +10421,10 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "note" : {
+            "description" : "Something observed about rows that are whole and right, such as a field that is empty in all of them. Not a caveat and not an error: read the rows as they are. Absent when there is nothing to say.",
+            "type" : "string"
+          },
           "question" : {
             "description" : "The question asked, echoed back. Present only for `/ask`.",
             "type" : "string"
@@ -13227,6 +13231,10 @@
           "needsInput" : {
             "$ref" : "#/components/schemas/PlanAnswerNeed",
             "description" : "`needsInput`: the input the goal needs and nobody supplied, the parameter it binds, who reads it, and why."
+          },
+          "note" : {
+            "description" : "A run only: something observed about rows that are whole and right, such as a field that is empty in all of them.",
+            "type" : "string"
           },
           "outcome" : {
             "description" : "Which answer this is.",
@@ -43581,7 +43589,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:34825"
+    "url" : "http://localhost:34341"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
