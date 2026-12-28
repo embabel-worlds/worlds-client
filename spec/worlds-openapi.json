@@ -8320,7 +8320,7 @@
         "description" : "A handler belonging to this user, with its triggers and whether it is live.",
         "properties" : {
           "active" : {
-            "description" : "Whether it currently fires. A saved handler that is off changes nothing.",
+            "description" : "Whether it currently fires: switched on and, when it has a schedule, on the scheduler. A saved handler that is off changes nothing.",
             "type" : "boolean"
           },
           "autonomous" : {
@@ -8337,6 +8337,10 @@
           },
           "name" : {
             "description" : "The handler's name, as open, save and the other operations take it.",
+            "type" : "string"
+          },
+          "notRunning" : {
+            "description" : "Why its schedule will not run though it is switched on, and what changes that; null otherwise. Show it rather than replace it.",
             "type" : "string"
           },
           "outputTypeName" : {
@@ -8505,6 +8509,10 @@
           },
           "schedule" : {
             "description" : "The cron expression now in force, or null when the schedule was cleared.",
+            "type" : "string"
+          },
+          "warning" : {
+            "description" : "What will stop the schedule running after the server restarts, and what changes that; null when nothing will.",
             "type" : "string"
           }
         },
@@ -30155,7 +30163,7 @@
                 }
               }
             },
-            "description" : "Job created/updated"
+            "description" : "Job created/updated. `warning` is present when this server will not restore the job after a restart, and says what changes that"
           },
           "400" : {
             "content" : {
@@ -30199,7 +30207,7 @@
                 }
               }
             },
-            "description" : "Action compiled and job scheduled"
+            "description" : "Action compiled and job scheduled. `warning` is present when this server will not restore the job after a restart, and says what changes that"
           },
           "400" : {
             "content" : {
@@ -43589,7 +43597,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:40859"
+    "url" : "http://localhost:38463"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
