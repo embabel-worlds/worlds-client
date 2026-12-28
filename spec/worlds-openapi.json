@@ -39795,7 +39795,7 @@
               }
             }
           },
-          "description" : "The sample set to write. `name` (required) tags every node so the set can be removed by it; `realm` (required, non-blank) is not checked against what is installed; `nodes` (at least one) each carry a plain-identifier `label`, an `id` unique within the set, an optional `displayName` and `properties` with no leading-underscore keys; `edges` join nodes by `from`/`type`/`to` id, with at least one end in this set, and carry their own `properties` under the same key rule. Nodes are merged on label, id and the user's scope, so a second load does not duplicate. `matched` and `truncated` from an export are accepted and ignored. Any problem refuses the whole set with 400 before anything is written",
+          "description" : "The sample set to write. `name` (required) tags every node so the set can be removed by it; `realm` (required, non-blank) is not checked against what is installed; `nodes` (at least one) each carry a plain-identifier `label`, an `id` unique within the set, an optional `displayName` and `properties` with no leading-underscore keys; `edges` join nodes by `from`/`type`/`to` id, with at least one end in this set, and carry their own `properties` under the same key rule. Nodes are merged on label, id and the user's scope, so a second load does not duplicate; a node that names a record of the user's own, one that is no sample, is a problem. `matched` and `truncated` from an export are accepted and ignored. Any problem refuses the whole set with 400 before anything is written",
           "required" : true
         },
         "responses" : {
@@ -43597,7 +43597,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:33389"
+    "url" : "http://localhost:40397"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
