@@ -6528,6 +6528,10 @@
       "DocsCollectionIngestRequest" : {
         "description" : "What `POST /documents/ingests/collection` reads: where a project's docs are",
         "properties" : {
+          "allowLarge" : {
+            "description" : "The person said yes to large docs, after a job that failed with `large`: docs whose pages' text together is larger than assistant.documents.limits.ok-up-to are then added. Absent means no",
+            "type" : "boolean"
+          },
           "confirmedHosts" : {
             "description" : "Hosts on the local network the person said yes to for this request, each from an earlier 428; honoured on the desktop only. Trimmed, blanks dropped; at most 16, each at most 253 characters",
             "items" : {
@@ -6547,7 +6551,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "confirmedHosts", "url" ],
+        "required" : [ "allowLarge", "confirmedHosts", "url" ],
         "type" : "object"
       },
       "DocumentEmbeddingsUnavailable" : {
@@ -8873,6 +8877,10 @@
           "id" : {
             "description" : "Job id, a UUID; the {id} of GET /documents/ingests/{id}",
             "type" : "string"
+          },
+          "large" : {
+            "$ref" : "#/components/schemas/LargeDocument",
+            "description" : "Set when the job failed because the document is large and nobody had said yes: its size and an estimate of what embedding it costs. Ask the person, then submit the same request again with `allowLarge: true` (a form field for an upload). Null otherwise"
           },
           "name" : {
             "description" : "What the job is called: the uploaded file's name, the URL being ingested, or for an embed-missing job the document's title (its URI when it has none)",
@@ -11259,6 +11267,49 @@
           }
         },
         "required" : [ "best", "listed", "pinned", "search" ],
+        "type" : "object"
+      },
+      "LargeDocument" : {
+        "description" : "A document too large to add without a yes: its size, and at most how many chunks it embeds into",
+        "properties" : {
+          "bytes" : {
+            "description" : "The document's size in bytes: as it arrived, or for a docs collection its pages' text together",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "chunks" : {
+            "description" : "At most about this many chunks to embed: estimated from the bytes, which overstate the text of a PDF or other packed format",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "bytes", "chunks" ],
+        "type" : "object"
+      },
+      "LargeDocumentConfirmation" : {
+        "description" : "A question rather than a refusal: the document is large, so embedding it takes time and memory, and it is added only once the person says so. Send the same request again with `allowLarge: true`",
+        "properties" : {
+          "bytes" : {
+            "description" : "The document's size in bytes; for a page, as it arrived after any compression was undone",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "chunks" : {
+            "description" : "At most about this many chunks to embed: estimated from the bytes, which overstate the text of a PDF or other packed format",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "message" : {
+            "description" : "The question, in words to show the person: the size, at most how many chunks, and that it waits for a yes",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "Always `large`",
+            "example" : "large",
+            "type" : "string"
+          }
+        },
+        "required" : [ "bytes", "chunks", "message", "status" ],
         "type" : "object"
       },
       "LearnApiRequest" : {
@@ -18352,6 +18403,10 @@
       "UrlIngestRequest" : {
         "description" : "Body of `POST /documents/url` and `POST /documents/ingests/url`: a page or file to fetch and ingest into the caller's world.",
         "properties" : {
+          "allowLarge" : {
+            "description" : "The person said yes to a large document, after an earlier 428 `large` (or a job's `large`): one larger than assistant.documents.limits.ok-up-to is then ingested, up to refuse-over. Absent means no",
+            "type" : "boolean"
+          },
           "confirmedHosts" : {
             "description" : "Hosts on the local network the person said yes to for this request, each from an earlier 428; honoured on the desktop only. Trimmed, blanks dropped; at most 16, each at most 253 characters",
             "items" : {
@@ -18375,7 +18430,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "confirmedHosts", "url" ],
+        "required" : [ "allowLarge", "confirmedHosts", "url" ],
         "type" : "object"
       },
       "UserContextView" : {
@@ -28065,7 +28120,7 @@
               "schema" : {
                 "properties" : {
                   "file" : {
-                    "description" : "The file, as a multipart part; any media type is accepted, and its original filename and content type are kept (`application/octet-stream` when the part has none). Empty is a 400; the upload is bounded by the configured multipart limit (50MB as shipped)",
+                    "description" : "The file, as a multipart part; any media type is accepted, and its original filename and content type are kept (`application/octet-stream` when the part has none). Empty is a 400; larger than 50 MB is a 413",
                     "format" : "binary",
                     "type" : "string"
                   }
@@ -28095,7 +28150,7 @@
                 }
               }
             },
-            "description" : "Empty or oversized file"
+            "description" : "Empty file"
           },
           "409" : {
             "content" : {
@@ -28106,6 +28161,16 @@
               }
             },
             "description" : "No active chat session"
+          },
+          "413" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AttachmentRefusal"
+                }
+              }
+            },
+            "description" : "Refused before the file was read: it is larger than 50 MB, the most an attachment may be"
           }
         },
         "summary" : "Attach a file to the conversation",
@@ -30970,6 +31035,15 @@
             },
             "type" : "array"
           }
+        }, {
+          "description" : "true once the person said yes to a large file, after an earlier 428 `large`: a file larger than assistant.documents.limits.ok-up-to is then ingested, up to refuse-over. Omitted means no",
+          "in" : "query",
+          "name" : "allowLarge",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -31009,6 +31083,26 @@
             },
             "description" : "Nothing can embed; not started"
           },
+          "413" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentRefusal"
+                }
+              }
+            },
+            "description" : "Refused: the document is larger than assistant.documents.limits.refuse-over (200 MB as shipped), the most a document may be, even with a yes. status is `refused`; message names the limit. Refused before the file is spooled: nothing is kept"
+          },
+          "428" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LargeDocumentConfirmation"
+                }
+              }
+            },
+            "description" : "Nothing was ingested: the document is larger than assistant.documents.limits.ok-up-to (25 MB as shipped), so it is added only once the person says so. status is `large`, with its size in `bytes` and at most how many `chunks` it embeds into; send the same request again with `allowLarge: true` (a form field for an upload) to add it. Asked before the file is spooled: nothing is kept"
+          },
           "503" : {
             "content" : {
               "*/*" : {
@@ -31038,6 +31132,15 @@
               "type" : "string"
             },
             "type" : "array"
+          }
+        }, {
+          "description" : "true once the person said yes to large docs, after a job that failed with `large`: docs whose pages' text together is larger than assistant.documents.limits.ok-up-to are then added. Omitted means no",
+          "in" : "query",
+          "name" : "allowLarge",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
           }
         } ],
         "requestBody" : {
@@ -31081,6 +31184,16 @@
               }
             },
             "description" : "Nothing can embed; not started"
+          },
+          "413" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentRefusal"
+                }
+              }
+            },
+            "description" : "Refused: the document is larger than assistant.documents.limits.refuse-over (200 MB as shipped), the most a document may be, even with a yes. status is `refused`; message names the limit. The request is refused as it arrives, before the zip is spooled: nothing is kept"
           },
           "428" : {
             "content" : {
@@ -31430,6 +31543,16 @@
             },
             "description" : "No embedding model is set, so nothing could be searched: the reason names the command that sets one"
           },
+          "413" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentRefusal"
+                }
+              }
+            },
+            "description" : "Refused before anything was written: `content`, as UTF-8, is larger than assistant.documents.limits.ok-up-to (25 MB as shipped), the most a synchronous ingest takes. message names the limit and POST /documents/ingests, which takes a larger file as a job once the person says yes"
+          },
           "500" : {
             "content" : {
               "*/*" : {
@@ -31517,6 +31640,16 @@
             },
             "description" : "No embedding model is set, so nothing could be searched: the reason names the command that sets one"
           },
+          "413" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentRefusal"
+                }
+              }
+            },
+            "description" : "Refused before the file was read: it is larger than assistant.documents.limits.ok-up-to (25 MB as shipped), the most a synchronous ingest takes. message names the limit and POST /documents/ingests, which takes a larger file as a job once the person says yes"
+          },
           "503" : {
             "content" : {
               "*/*" : {
@@ -31578,15 +31711,29 @@
             },
             "description" : "No embedding model is set, so nothing could be searched: the reason names the command that sets one"
           },
+          "413" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentRefusal"
+                }
+              }
+            },
+            "description" : "Refused: the document is larger than assistant.documents.limits.refuse-over (200 MB as shipped), the most a document may be, even with a yes. status is `refused`; message names the limit"
+          },
           "428" : {
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/LocalNetworkConfirmation"
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/LocalNetworkConfirmation"
+                  }, {
+                    "$ref" : "#/components/schemas/LargeDocumentConfirmation"
+                  } ]
                 }
               }
             },
-            "description" : "Nothing was fetched: the address is on this computer's local network, which the desktop fetches only once the person says so. status is `confirm`; send the request again with `host` added to `confirmedHosts` to fetch it. It is asked before any work starts. On the synchronous URL ingest a page that redirects to another local host is answered 428 again for that host; a job meeting one fails, naming Settings → Documents; if a docs collection job meets one at a page its llms.txt links to, it reads the other pages first, then fails as landed in part"
+            "description" : "Nothing was fetched: the address is on this computer's local network, which the desktop fetches only once the person says so. status is `confirm`; send the request again with `host` added to `confirmedHosts` to fetch it. It is asked before any work starts. On the synchronous URL ingest a page that redirects to another local host is answered 428 again for that host; a job meeting one fails, naming Settings → Documents; if a docs collection job meets one at a page its llms.txt links to, it reads the other pages first, then fails as landed in part. Or a large document: Nothing was ingested: the document is larger than assistant.documents.limits.ok-up-to (25 MB as shipped), so it is added only once the person says so. status is `large`, with its size in `bytes` and at most how many `chunks` it embeds into; send the same request again with `allowLarge: true` (a form field for an upload) to add it"
           },
           "500" : {
             "content" : {
@@ -43597,7 +43744,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:42211"
+    "url" : "http://localhost:40141"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
