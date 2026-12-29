@@ -11578,7 +11578,7 @@
         "properties" : {
           "code" : {
             "description" : "The refusal's code, for a client that branches rather than reads. Every value comes from the sealed LearningReviewRefusal hierarchy, except SOURCE_UNREADABLE which the 502 path builds directly.",
-            "enum" : [ "REVISION_STALE", "WARNINGS_STALE", "WARNINGS_NOT_ACKNOWLEDGED", "DIGEST_STALE", "SOURCE_CHANGED", "LEARNING_IN_PROGRESS", "DECISION_UNKNOWN", "CHANGE_INVALID", "SOURCE_UNREADABLE" ],
+            "enum" : [ "REVISION_STALE", "WARNINGS_STALE", "WARNINGS_NOT_ACKNOWLEDGED", "DIGEST_STALE", "SOURCE_CHANGED", "LEARNING_IN_PROGRESS", "DECISION_UNKNOWN", "CHANGE_INVALID", "NOTHING_LEARNED", "SOURCE_UNREADABLE" ],
             "type" : "string"
           },
           "error" : {
@@ -44618,7 +44618,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:32783"
+    "url" : "http://localhost:35497"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
