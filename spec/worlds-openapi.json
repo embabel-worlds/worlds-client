@@ -17376,6 +17376,62 @@
         "required" : [ "asserts", "confirmation", "connected", "evidence", "inferred", "kind", "label", "learnable", "name", "neededBy", "promotedRealms", "reachable", "summary" ],
         "type" : "object"
       },
+      "SourceWritesRequest" : {
+        "description" : "Allows scripts and agents to write to one connected source, in place of what was allowed before",
+        "properties" : {
+          "maxRecords" : {
+            "description" : "At most how many records one script may write to it; 100 when left out",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "source" : {
+            "description" : "The source's name, as it was connected",
+            "example" : "depot",
+            "type" : "string"
+          },
+          "types" : {
+            "additionalProperties" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array",
+              "uniqueItems" : true
+            },
+            "description" : "By type, the operations allowed on its records: `create`, `update`, `delete`. Empty: none",
+            "type" : "object"
+          }
+        },
+        "required" : [ "source", "types" ],
+        "type" : "object"
+      },
+      "SourceWritesView" : {
+        "description" : "What scripts and agents may write to one connected source",
+        "properties" : {
+          "maxRecords" : {
+            "description" : "At most how many records one script may write to it",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "source" : {
+            "description" : "The source's name, as it was connected",
+            "example" : "depot",
+            "type" : "string"
+          },
+          "types" : {
+            "additionalProperties" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array",
+              "uniqueItems" : true
+            },
+            "description" : "By type, the operations allowed on its records: `create`, `update`, `delete`",
+            "type" : "object"
+          }
+        },
+        "required" : [ "maxRecords", "source", "types" ],
+        "type" : "object"
+      },
       "SourcesResponse" : {
         "description" : "The sources this appliance can reach and could learn, answered by GET /learn/sources",
         "properties" : {
@@ -30272,6 +30328,68 @@
           }
         },
         "summary" : "Put a rule on trial, or take it off",
+        "tags" : [ "Config" ]
+      }
+    },
+    "/api/v1/config/source-writes" : {
+      "get" : {
+        "description" : "What scripts and agents may write to each connected source. A source whose connection changed since it was allowed is not listed, and has to be allowed again.",
+        "operationId" : "getSourceWrites",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SourceWritesView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "What is allowed now"
+          }
+        },
+        "summary" : "Get source writes",
+        "tags" : [ "Config" ]
+      },
+      "put" : {
+        "description" : "Sets what scripts and agents may write to one connected source. Takes effect on the next write.",
+        "operationId" : "updateSourceWrites",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SourceWritesRequest"
+              }
+            }
+          },
+          "description" : "`source`, the `types` with the operations allowed on each, and `maxRecords`. Empty `types` allows nothing.",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConfigUpdated"
+                }
+              }
+            },
+            "description" : "Saved"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "It cannot be allowed as asked; the message says why"
+          }
+        },
+        "summary" : "Allow source writes",
         "tags" : [ "Config" ]
       }
     },
@@ -44500,7 +44618,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:46845"
+    "url" : "http://localhost:37789"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
