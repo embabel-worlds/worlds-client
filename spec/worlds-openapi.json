@@ -2448,12 +2448,12 @@
             "type" : "string"
           },
           "id" : {
-            "description" : "Id to decide it with: `req_…` for a request, `pr_…` for a proposal, `q_…` for a question",
+            "description" : "Id to decide it with: `req_…` for a request, `pr_…` for a proposal, `q_…` for a question, `vr_…` for a visitor's request, or the address of a page to publish",
             "type" : "string"
           },
           "kind" : {
-            "description" : "REQUEST, PROPOSAL, REQUEST_UNKNOWN or QUESTION",
-            "enum" : [ "REQUEST", "PROPOSAL", "REQUEST_UNKNOWN", "QUESTION" ],
+            "description" : "REQUEST, PROPOSAL, REQUEST_UNKNOWN, QUESTION, PUBLISHED_PAGE or VISITOR_REQUEST",
+            "enum" : [ "REQUEST", "PROPOSAL", "REQUEST_UNKNOWN", "QUESTION", "PUBLISHED_PAGE", "VISITOR_REQUEST" ],
             "type" : "string"
           },
           "origin" : {
@@ -2531,8 +2531,8 @@
             "type" : "string"
           },
           "kind" : {
-            "description" : "RUN, CONVERSATION, AGENT, PERSON or PAIRED_SENDER",
-            "enum" : [ "RUN", "CONVERSATION", "AGENT", "PERSON", "PAIRED_SENDER" ],
+            "description" : "RUN, CONVERSATION, AGENT, PERSON, PAIRED_SENDER or VISITOR",
+            "enum" : [ "RUN", "CONVERSATION", "AGENT", "PERSON", "PAIRED_SENDER", "VISITOR" ],
             "type" : "string"
           },
           "runId" : {
@@ -7360,6 +7360,142 @@
           }
         },
         "required" : [ "configured" ],
+        "type" : "object"
+      },
+      "EmbeddingReindexAnswer" : {
+        "description" : "Whether re-indexing the stored vectors is recommended, from which model to which, what it would cost, and what is running",
+        "properties" : {
+          "dismissed" : {
+            "description" : "The recommendation was dismissed for good: the activity tray no longer offers it, until the model changes again. Settings still says a re-index is recommended",
+            "type" : "boolean"
+          },
+          "estimate" : {
+            "$ref" : "#/components/schemas/EmbeddingReindexEstimate",
+            "description" : "About how long the re-index would take; null when nothing is recommended or it cannot be told"
+          },
+          "free" : {
+            "description" : "The re-index costs nothing: no provider charges for it",
+            "type" : "boolean"
+          },
+          "from" : {
+            "$ref" : "#/components/schemas/EmbeddingReindexModel",
+            "description" : "The model the stored vectors are recorded as made by; null when nothing is recommended"
+          },
+          "local" : {
+            "description" : "The re-index runs on this computer",
+            "type" : "boolean"
+          },
+          "phase" : {
+            "description" : "Whether a re-embed runs now (`running`: a start is refused), is queued to run (`queued`: a start is queued too), or neither (`idle`: a start runs one)",
+            "enum" : [ "idle", "queued", "running" ],
+            "type" : "string"
+          },
+          "queuedBecause" : {
+            "description" : "Why a queued re-embed waits: `documentsMoving`, stored documents are being moved and it runs once they open; `behindDrain`, embedding what waited for the model is under way and it runs once that ends. Null unless `phase` is `queued`",
+            "enum" : [ "documentsMoving", "behindDrain" ],
+            "type" : "string"
+          },
+          "recommended" : {
+            "description" : "The stored vectors were made by a model the one in use replaced at the same width, and no re-embed is running or queued. Search works meanwhile, with results that may be slightly less accurate until re-indexed",
+            "type" : "boolean"
+          },
+          "to" : {
+            "$ref" : "#/components/schemas/EmbeddingReindexModel",
+            "description" : "The model in use, which the re-index embeds with; null when nothing is recommended"
+          },
+          "underway" : {
+            "$ref" : "#/components/schemas/EmbeddingReindexUnderway",
+            "description" : "The re-embed running now, whoever started it; null when none is"
+          }
+        },
+        "required" : [ "dismissed", "free", "local", "phase", "recommended" ],
+        "type" : "object"
+      },
+      "EmbeddingReindexEstimate" : {
+        "description" : "About how long a re-index would take, and what it would go through",
+        "properties" : {
+          "basis" : {
+            "description" : "`lastReembed`: the rate of the last whole re-embed with this model. `sample`: one small batch timed with the model alone, so a floor. `nothing`: nothing is stored",
+            "type" : "string"
+          },
+          "chunks" : {
+            "description" : "Document chunks it would re-embed",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "messages" : {
+            "description" : "Chat messages it would re-embed",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "propositions" : {
+            "description" : "Propositions (memory) it would re-embed",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "seconds" : {
+            "description" : "About how many seconds it would take",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "basis", "chunks", "messages", "propositions", "seconds" ],
+        "type" : "object"
+      },
+      "EmbeddingReindexModel" : {
+        "description" : "An embedding model, as recorded with the vectors it made",
+        "properties" : {
+          "dimensions" : {
+            "description" : "The width of its vectors",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "The model's name",
+            "type" : "string"
+          },
+          "provider" : {
+            "description" : "The provider that serves it; null when it was not recorded",
+            "type" : "string"
+          }
+        },
+        "required" : [ "dimensions", "name" ],
+        "type" : "object"
+      },
+      "EmbeddingReindexRefusal" : {
+        "description" : "A re-index that was not started or dismissed, and why",
+        "properties" : {
+          "error" : {
+            "description" : "Why: no embedding model to re-embed with, a re-embed already running, nothing recommended to dismiss, or a start that would be queued and could not be kept",
+            "type" : "string"
+          }
+        },
+        "required" : [ "error" ],
+        "type" : "object"
+      },
+      "EmbeddingReindexUnderway" : {
+        "description" : "How far the re-embed running now has got",
+        "properties" : {
+          "done" : {
+            "description" : "Items of that store re-embedded so far",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "model" : {
+            "description" : "The model it embeds with; null while it is not known",
+            "type" : "string"
+          },
+          "store" : {
+            "description" : "The store being gone through: `chunks`, `entities`, `propositions` or `messages`",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Items of that store to re-embed",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "done", "store", "total" ],
         "type" : "object"
       },
       "EmbeddingsStatus" : {
@@ -13965,6 +14101,75 @@
         "required" : [ "code", "message" ],
         "type" : "object"
       },
+      "PublishDecision" : {
+        "description" : "What the owner was shown, the body of `POST /published-pages/{slug}/publish`",
+        "properties" : {
+          "shown" : {
+            "description" : "`mark` of the page as you were shown it. A page that has changed since is not published",
+            "type" : "string"
+          }
+        },
+        "required" : [ "shown" ],
+        "type" : "object"
+      },
+      "PublishRequest" : {
+        "description" : "The app page to publish, the body of `POST /published-pages`",
+        "properties" : {
+          "name" : {
+            "description" : "The page's file name, such as `booking.html`",
+            "type" : "string"
+          },
+          "scope" : {
+            "description" : "The scope the app is served under: `workspace` for your own, or a realm's name",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "scope" ],
+        "type" : "object"
+      },
+      "PublishedPageView" : {
+        "description" : "One of your published pages",
+        "properties" : {
+          "mark" : {
+            "description" : "What to send back to publish the page exactly as it is here",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "The page's file name",
+            "type" : "string"
+          },
+          "scope" : {
+            "description" : "The scope its app is served under",
+            "type" : "string"
+          },
+          "shows" : {
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/Shown"
+            },
+            "description" : "What each view its visitors may run gives them: its columns, and the fixed conditions it reads by",
+            "type" : "object"
+          },
+          "slug" : {
+            "description" : "Its address: it opens at `/p/{slug}`",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "WAITING for you to publish it, LIVE, or PAUSED because it or something it uses has changed",
+            "enum" : [ "WAITING", "LIVE", "PAUSED" ],
+            "type" : "string"
+          },
+          "takes" : {
+            "description" : "The types its visitors may send records of",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "mark", "name", "scope", "shows", "slug", "state", "takes" ],
+        "type" : "object"
+      },
       "QosSpec" : {
         "description" : "An agent's quality of service: the priority its work is paced at, and the models it falls back to when one of its own fails mid-check",
         "properties" : {
@@ -14743,7 +14948,7 @@
             "type" : "string"
           },
           "name" : {
-            "description" : "The realm the owner asked to change",
+            "description" : "The realm the owner asked to change. A name that is not a plain identifier is shown as a marker",
             "type" : "string"
           },
           "plan" : {
@@ -14754,7 +14959,7 @@
             "type" : "array"
           },
           "planId" : {
-            "description" : "Present with `plan`: an opaque id of this plan, a digest over every step's name, version, commit and action, such as `sha256:5d1c...`. The same plan always has the same id. Send it back as `planId` to confirm",
+            "description" : "Present with `plan`: an opaque id of this plan, a digest over each step and its source, version, commit, action and dependency relationships, including the full declared ranges, such as `sha256:5d1c...`. The same plan always has the same id. Send it back as `planId` to confirm",
             "type" : "string"
           },
           "status" : {
@@ -14783,7 +14988,7 @@
             "type" : "string"
           },
           "repository" : {
-            "description" : "The repository it comes from, with any credential, query or fragment removed. Absent for a realm from a local folder and for `hold-back`",
+            "description" : "The repository it comes from, with any credential, query or fragment removed. Absent for local sources, withheld or unsupported addresses, and `hold-back` steps",
             "type" : "string"
           },
           "requiredBy" : {
@@ -16761,6 +16966,23 @@
         "required" : [ "stage" ],
         "type" : "object"
       },
+      "Shown" : {
+        "properties" : {
+          "columns" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "onlyWhere" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "SignAgentRequest" : {
         "description" : "The draft a signature is for; sent to POST /agents/{name}/sign",
         "properties" : {
@@ -18238,7 +18460,7 @@
             "type" : "string"
           },
           "source" : {
-            "description" : "Name of the source: `requests`, `proposals` or `questions`",
+            "description" : "Name of the source: `requests`, `proposals`, `questions` or `published-pages`",
             "type" : "string"
           }
         },
@@ -31966,9 +32188,107 @@
               }
             },
             "description" : "A reindex is already running"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmbeddingChangeRefusal"
+                }
+              }
+            },
+            "description" : "The change would wait for stored documents to move, and could not be kept meanwhile: nothing changed, ask again"
           }
         },
         "summary" : "Change the embedding model",
+        "tags" : [ "Embeddings" ]
+      }
+    },
+    "/api/v1/embeddings/reindex" : {
+      "get" : {
+        "description" : "Recommended when the stored vectors were made by a model the one in use replaced at the same width: search works meanwhile, with results that may be slightly less accurate. Names both models, whether the re-index runs locally and costs nothing, about how long it would take, and any re-embed running now. `phase` says what a start would do: `running`, a re-embed runs and a start is refused; `queued`, one is queued, behind the move of stored documents or a drain (`queuedBecause`), and a start is queued too; `idle`, a start runs one.",
+        "operationId" : "embeddingReindexRecommendation",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmbeddingReindexAnswer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Whether re-indexing the stored vectors is recommended",
+        "tags" : [ "Embeddings" ]
+      },
+      "post" : {
+        "description" : "Needs the administrator role. Re-embeds every store with the model in use and rebuilds every vector index, in the background: answers 202 at once, and `phase` and `underway` on GET /embeddings/reindex say what runs and how far it is. While stored documents move, or a drain of what waited for the model runs, it is queued and answered 202 with `phase` `queued`. Search and memory recall pause until it finishes.",
+        "operationId" : "startEmbeddingReindex",
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmbeddingReindexAnswer"
+                }
+              }
+            },
+            "description" : "Started (`phase` `running`), or queued until stored documents open or a drain ends (`phase` `queued`)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmbeddingReindexRefusal"
+                }
+              }
+            },
+            "description" : "No embedding model to re-embed with, or a re-embed already running; not started"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmbeddingReindexRefusal"
+                }
+              }
+            },
+            "description" : "It would be queued, and the graph would not keep it meanwhile: neither queued nor started, `error` says what to do"
+          }
+        },
+        "summary" : "Start the re-index",
+        "tags" : [ "Embeddings" ]
+      }
+    },
+    "/api/v1/embeddings/reindex/dismiss" : {
+      "post" : {
+        "description" : "Needs the administrator role. Kept with the stored vectors, so the activity tray no longer offers this re-index; a later change of model is recommended again. Settings still says a re-index is recommended.",
+        "operationId" : "dismissEmbeddingReindex",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmbeddingReindexAnswer"
+                }
+              }
+            },
+            "description" : "Dismissed"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmbeddingReindexRefusal"
+                }
+              }
+            },
+            "description" : "No re-index is recommended, so there is nothing to dismiss"
+          }
+        },
+        "summary" : "Dismiss the recommended re-index for good",
         "tags" : [ "Embeddings" ]
       }
     },
@@ -38227,6 +38547,403 @@
         "tags" : [ "Profile" ]
       }
     },
+    "/api/v1/published-pages" : {
+      "get" : {
+        "operationId" : "listPublishedPages",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PublishedPageView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Your pages, whatever their state"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          }
+        },
+        "summary" : "Your published pages, and those waiting for you",
+        "tags" : [ "Published pages" ]
+      },
+      "post" : {
+        "description" : "Checks what the page declares and puts it in Approvals. Nobody can open it until its owner publishes it there.",
+        "operationId" : "askToPublishPage",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublishRequest"
+              }
+            }
+          },
+          "description" : "Which page of which app",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublishedPageView"
+                }
+              }
+            },
+            "description" : "The page, waiting for its owner, or already live and unchanged"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "There is no such page"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Another of your worlds has published pages; the message says what to do"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The page cannot be published as it is; the message says what to change"
+          }
+        },
+        "summary" : "Ask for a page to be opened to people with no login",
+        "tags" : [ "Published pages" ]
+      }
+    },
+    "/api/v1/published-pages/requests/{id}/confirm" : {
+      "post" : {
+        "operationId" : "confirmVisitorRequest",
+        "parameters" : [ {
+          "description" : "The request's id, `vr_…`, as Approvals lists it",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "It is saved"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is an API key or an Agent's run, not a person"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "You have no such request waiting"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Your world's rules or its records no longer allow it; it still waits"
+          }
+        },
+        "summary" : "Save what a visitor asked for as a record of your world",
+        "tags" : [ "Published pages" ]
+      }
+    },
+    "/api/v1/published-pages/requests/{id}/decline" : {
+      "post" : {
+        "operationId" : "declineVisitorRequest",
+        "parameters" : [ {
+          "description" : "The request's id, `vr_…`, as Approvals lists it",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "It is dropped, and nothing was saved"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is an API key or an Agent's run, not a person"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "You have no such request waiting"
+          }
+        },
+        "summary" : "Drop what a visitor asked for",
+        "tags" : [ "Published pages" ]
+      }
+    },
+    "/api/v1/published-pages/{slug}/publish" : {
+      "post" : {
+        "operationId" : "publishPage",
+        "parameters" : [ {
+          "description" : "The page's address, as `slug` in the list",
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublishDecision"
+              }
+            }
+          },
+          "description" : "The mark of what you were shown",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublishedPageView"
+                }
+              }
+            },
+            "description" : "The page, live"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is an API key or an Agent's run, not a person"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "You have no such page"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The page has changed since you were shown it"
+          }
+        },
+        "summary" : "Open a page to people with no login, as you were shown it",
+        "tags" : [ "Published pages" ]
+      }
+    },
+    "/api/v1/published-pages/{slug}/stop" : {
+      "post" : {
+        "operationId" : "stopPublishedPage",
+        "parameters" : [ {
+          "description" : "The page's address, as `slug` in the list",
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "It is down"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is an API key or an Agent's run, not a person"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "You have no such page"
+          }
+        },
+        "summary" : "Take a page down, or decline to publish it",
+        "tags" : [ "Published pages" ]
+      }
+    },
     "/api/v1/questions/{id}" : {
       "get" : {
         "operationId" : "getQuestion",
@@ -43783,20 +44500,11 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:40881"
+    "url" : "http://localhost:40289"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
     "name" : "Watches"
-  }, {
-    "description" : "Conversations you and your agents share",
-    "name" : "Threads"
-  }, {
-    "description" : "Accept or reject an inbox identity-link proposal",
-    "name" : "Identity Link Proposals"
-  }, {
-    "description" : "Protocol for the local sensor app on the user's machine: event ingest and the command outbox",
-    "name" : "Sensor"
   }, {
     "description" : "An agent proposes a better version of itself, for its sponsor to sign",
     "name" : "Agent reflection"
@@ -43804,26 +44512,8 @@
     "description" : "Channels this world's content declares, and the ones you have joined",
     "name" : "Audience"
   }, {
-    "description" : "Approve, start, stop and revoke the built-in channels.",
-    "name" : "Host channels"
-  }, {
-    "description" : "Resolve cited source links to their external home",
-    "name" : "Sources"
-  }, {
-    "description" : "Where a provider's frames arrive on a realm's captured channel, verified against the channel's own credential before anything parses them",
-    "name" : "Realm channel ingress"
-  }, {
-    "description" : "The sources a captured realm declares: approving or revoking them, and appending events to the ones approved",
-    "name" : "Realm channel sources"
-  }, {
     "description" : "The appliance's architectural principles, as coding agents receive them",
     "name" : "Principles"
-  }, {
-    "description" : "What a connected screen says it can be told to do",
-    "name" : "Surface"
-  }, {
-    "description" : "The signed-in user's own scoped view of the Cypher studio surface",
-    "name" : "Virtual Cypher (user)"
   }, {
     "description" : "Stylesheet theme management",
     "name" : "Themes"
@@ -43843,47 +44533,14 @@
     "description" : "Signing in to the appliance, and the OAuth2 handshake that connects external APIs to it",
     "name" : "Auth"
   }, {
-    "description" : "Owner checks of approved captured Realm watches",
-    "name" : "Realm watches"
-  }, {
-    "description" : "The Agents in your world",
-    "name" : "Agents"
-  }, {
-    "description" : "Delegated write access to a realm source: the owner issues, rotates and revokes tokens, and a token holder outside the host appends events with one",
-    "name" : "Realm source delegation"
-  }, {
-    "description" : "Browser voice sessions",
-    "name" : "Voice"
-  }, {
-    "description" : "Preview, adopt, upgrade, and revoke captured Realm installations.",
-    "name" : "Realm approval"
-  }, {
     "description" : "Approve or revoke which source a captured Realm consumer reads.",
     "name" : "Realm channel consumers"
-  }, {
-    "description" : "Manage world realms",
-    "name" : "Realms"
-  }, {
-    "description" : "Chat with the assistant via SSE streaming",
-    "name" : "Chat"
-  }, {
-    "description" : "Manage world slash commands",
-    "name" : "Commands"
   }, {
     "description" : "Read the platform's goal and agent catalogue",
     "name" : "Agent platform"
   }, {
-    "description" : "Approve or revoke the API operations a captured Realm declares.",
-    "name" : "Realm API approvals"
-  }, {
-    "description" : "The signed-in user's calendar: the accounts they have connected, and the events those accounts carry",
-    "name" : "Calendar"
-  }, {
     "description" : "API discovery from a natural-language description (LLM-driven) or directly from a spec URL",
     "name" : "API Discovery"
-  }, {
-    "description" : "Everything waiting on you, in one list",
-    "name" : "Approvals"
   }, {
     "description" : "Talk to an agent from an A2A caller",
     "name" : "A2A"
@@ -43891,20 +44548,11 @@
     "description" : "Keys the signed-in user mints to reach this world from code",
     "name" : "API keys"
   }, {
-    "description" : "Inspect and manage world resources: skills, APIs, MCP servers, documents, tools, and personalities",
-    "name" : "World"
-  }, {
-    "description" : "Start, stop and approve the channels a captured Realm declares.",
-    "name" : "Realm channels"
-  }, {
     "description" : "Serve world images",
     "name" : "Images"
   }, {
     "description" : "Admin: re-apply graph projection policy to already-extracted propositions",
     "name" : "KG Reprojection"
-  }, {
-    "description" : "Manage ingested documents and sources",
-    "name" : "Documents"
   }, {
     "description" : "Admin: plan and run typed actions synthesised from a user's repositories and realm APIs",
     "name" : "Code Actions"
@@ -43915,9 +44563,6 @@
     "description" : "What happened while you were away",
     "name" : "Summary"
   }, {
-    "description" : "Search for installable skills, APIs, MCP servers, and realms",
-    "name" : "Directory"
-  }, {
     "description" : "Choices a script has left to you",
     "name" : "Questions"
   }, {
@@ -43927,29 +44572,14 @@
     "description" : "Serve the media chat shows",
     "name" : "Media"
   }, {
-    "description" : "What is set up, and what is not",
-    "name" : "Next steps"
-  }, {
     "description" : "Author, list and run saved lenses; the productized consumer path is Headless Invocation",
     "name" : "Lenses"
   }, {
     "description" : "Authenticated owner decisions on retained private write proposals",
     "name" : "Realm proposals"
   }, {
-    "description" : "Tells a fresh client how to log in and who (if anyone) is signed in",
-    "name" : "Bootstrap"
-  }, {
-    "description" : "Models available to this appliance",
-    "name" : "Models"
-  }, {
-    "description" : "Talk to an agent with any OpenAI client",
-    "name" : "OpenAI-compatible"
-  }, {
     "description" : "The embedding model, and switching it",
     "name" : "Embeddings"
-  }, {
-    "description" : "On-demand catchup and meeting-prep runs, including the development trigger for the pipeline",
-    "name" : "Catchup"
   }, {
     "description" : "Manage world configuration",
     "name" : "Config"
@@ -43957,35 +44587,14 @@
     "description" : "Compile and manage world actions",
     "name" : "Actions"
   }, {
-    "description" : "The signed-in user's email: the accounts they have connected, and the threads those accounts carry",
-    "name" : "Email"
-  }, {
-    "description" : "Guided walks through a surface, shipped as content",
-    "name" : "Tours"
-  }, {
-    "description" : "Admin: inspect node decorators and fire them on demand instead of waiting for the scheduled tick",
-    "name" : "KG Decoration"
-  }, {
-    "description" : "An agent's own credentials, retiring it, and removing it",
-    "name" : "Agent accounts"
-  }, {
     "description" : "Contexts, roles and the models they resolve to",
     "name" : "Model Router"
   }, {
     "description" : "Manage scheduled jobs in the world",
     "name" : "Cron"
   }, {
-    "description" : "Manage user worlds",
-    "name" : "Worlds"
-  }, {
     "description" : "Manage user notifications",
     "name" : "Notifications"
-  }, {
-    "description" : "What the server is doing while it starts: the boot phase, its timestamps, and how many worlds it has built since — counts only, answered without signing in",
-    "name" : "Boot"
-  }, {
-    "description" : "List and delete the user's persisted chat sessions",
-    "name" : "Chat sessions"
   }, {
     "description" : "This appliance's own diagnostics — recent log activity and system status — plus the development tools present only when assistant.infrastructure.features.diagnostics is true",
     "name" : "Diagnostics"
@@ -43999,29 +44608,11 @@
     "description" : "Tips and hints for users",
     "name" : "Hints"
   }, {
-    "description" : "The signed-in user's own display name, home location, and voice preferences",
-    "name" : "Profile"
-  }, {
-    "description" : "Installed agent skills for the authenticated user",
-    "name" : "Skills"
-  }, {
     "description" : "Let a captured Realm consumer answer paired senders through the assistant.",
     "name" : "Realm channel assistant"
   }, {
-    "description" : "Invoke named lenses and views headlessly; identity from the authenticated principal.",
-    "name" : "Headless Invocation"
-  }, {
     "description" : "Approve or revoke a captured Realm's graph read and each view alias it declares.",
     "name" : "Realm resource approvals"
-  }, {
-    "description" : "Admin: run persisted virtual-join enrichment on demand",
-    "name" : "Enrichment"
-  }, {
-    "description" : "Learn a connected source as a realm: detect, curate, probe, promote",
-    "name" : "Learning"
-  }, {
-    "description" : "See each captured Realm's journal offsets, channel activity and Wasm footprint.",
-    "name" : "Realm monitor"
   }, {
     "description" : "Receive and process webhook events from external systems",
     "name" : "Webhooks"
@@ -44029,32 +44620,14 @@
     "description" : "Realm runtime metrics and logs",
     "name" : "Realm observability"
   }, {
-    "description" : "Bring the signed-in user's declared graph facts (algorithm results kept in the graph) up to date",
-    "name" : "Graph facts"
-  }, {
     "description" : "Fictional records, marked and removable",
     "name" : "Sample data"
   }, {
     "description" : "Bind the credentials a captured Realm declares to wallet items.",
     "name" : "Realm channel credentials"
   }, {
-    "description" : "What this server is built from",
-    "name" : "About"
-  }, {
-    "description" : "Work the appliance is doing",
-    "name" : "Activity"
-  }, {
     "description" : "Approve or revoke one declared watch of a captured Realm.",
     "name" : "Realm watch approvals"
-  }, {
-    "description" : "Admin: start, watch and cancel slow resumable materializations of expensive queries",
-    "name" : "KG Fills"
-  }, {
-    "description" : "Record facts directly into the caller's memory, bypassing LLM extraction",
-    "name" : "Memory"
-  }, {
-    "description" : "The signed-in user's context layer: their named memory contexts, and the browser observations pushed into it",
-    "name" : "Context"
   }, {
     "description" : "Owner approval and captured handler access for isolated Realm apps",
     "name" : "Realm browser apps"
@@ -44067,6 +44640,153 @@
   }, {
     "description" : "Generate, execute, monitor and cancel scoped knowledge-graph queries, and invoke saved views",
     "name" : "Virtual Cypher"
+  }, {
+    "description" : "Conversations you and your agents share",
+    "name" : "Threads"
+  }, {
+    "description" : "Accept or reject an inbox identity-link proposal",
+    "name" : "Identity Link Proposals"
+  }, {
+    "description" : "Protocol for the local sensor app on the user's machine: event ingest and the command outbox",
+    "name" : "Sensor"
+  }, {
+    "description" : "Approve, start, stop and revoke the built-in channels.",
+    "name" : "Host channels"
+  }, {
+    "description" : "Resolve cited source links to their external home",
+    "name" : "Sources"
+  }, {
+    "description" : "Where a provider's frames arrive on a realm's captured channel, verified against the channel's own credential before anything parses them",
+    "name" : "Realm channel ingress"
+  }, {
+    "description" : "The sources a captured realm declares: approving or revoking them, and appending events to the ones approved",
+    "name" : "Realm channel sources"
+  }, {
+    "description" : "What a connected screen says it can be told to do",
+    "name" : "Surface"
+  }, {
+    "description" : "The signed-in user's own scoped view of the Cypher studio surface",
+    "name" : "Virtual Cypher (user)"
+  }, {
+    "description" : "Owner checks of approved captured Realm watches",
+    "name" : "Realm watches"
+  }, {
+    "description" : "The Agents in your world",
+    "name" : "Agents"
+  }, {
+    "description" : "Delegated write access to a realm source: the owner issues, rotates and revokes tokens, and a token holder outside the host appends events with one",
+    "name" : "Realm source delegation"
+  }, {
+    "description" : "Browser voice sessions",
+    "name" : "Voice"
+  }, {
+    "description" : "Pages of your apps that people with no login may open",
+    "name" : "Published pages"
+  }, {
+    "description" : "Preview, adopt, upgrade, and revoke captured Realm installations.",
+    "name" : "Realm approval"
+  }, {
+    "description" : "Manage world realms",
+    "name" : "Realms"
+  }, {
+    "description" : "Chat with the assistant via SSE streaming",
+    "name" : "Chat"
+  }, {
+    "description" : "Manage world slash commands",
+    "name" : "Commands"
+  }, {
+    "description" : "Approve or revoke the API operations a captured Realm declares.",
+    "name" : "Realm API approvals"
+  }, {
+    "description" : "The signed-in user's calendar: the accounts they have connected, and the events those accounts carry",
+    "name" : "Calendar"
+  }, {
+    "description" : "Everything waiting on you, in one list",
+    "name" : "Approvals"
+  }, {
+    "description" : "Inspect and manage world resources: skills, APIs, MCP servers, documents, tools, and personalities",
+    "name" : "World"
+  }, {
+    "description" : "Start, stop and approve the channels a captured Realm declares.",
+    "name" : "Realm channels"
+  }, {
+    "description" : "Manage ingested documents and sources",
+    "name" : "Documents"
+  }, {
+    "description" : "Search for installable skills, APIs, MCP servers, and realms",
+    "name" : "Directory"
+  }, {
+    "description" : "What is set up, and what is not",
+    "name" : "Next steps"
+  }, {
+    "description" : "Tells a fresh client how to log in and who (if anyone) is signed in",
+    "name" : "Bootstrap"
+  }, {
+    "description" : "Models available to this appliance",
+    "name" : "Models"
+  }, {
+    "description" : "Talk to an agent with any OpenAI client",
+    "name" : "OpenAI-compatible"
+  }, {
+    "description" : "On-demand catchup and meeting-prep runs, including the development trigger for the pipeline",
+    "name" : "Catchup"
+  }, {
+    "description" : "The signed-in user's email: the accounts they have connected, and the threads those accounts carry",
+    "name" : "Email"
+  }, {
+    "description" : "Guided walks through a surface, shipped as content",
+    "name" : "Tours"
+  }, {
+    "description" : "Admin: inspect node decorators and fire them on demand instead of waiting for the scheduled tick",
+    "name" : "KG Decoration"
+  }, {
+    "description" : "An agent's own credentials, retiring it, and removing it",
+    "name" : "Agent accounts"
+  }, {
+    "description" : "Manage user worlds",
+    "name" : "Worlds"
+  }, {
+    "description" : "What the server is doing while it starts: the boot phase, its timestamps, and how many worlds it has built since — counts only, answered without signing in",
+    "name" : "Boot"
+  }, {
+    "description" : "List and delete the user's persisted chat sessions",
+    "name" : "Chat sessions"
+  }, {
+    "description" : "The signed-in user's own display name, home location, and voice preferences",
+    "name" : "Profile"
+  }, {
+    "description" : "Installed agent skills for the authenticated user",
+    "name" : "Skills"
+  }, {
+    "description" : "Invoke named lenses and views headlessly; identity from the authenticated principal.",
+    "name" : "Headless Invocation"
+  }, {
+    "description" : "Admin: run persisted virtual-join enrichment on demand",
+    "name" : "Enrichment"
+  }, {
+    "description" : "Learn a connected source as a realm: detect, curate, probe, promote",
+    "name" : "Learning"
+  }, {
+    "description" : "See each captured Realm's journal offsets, channel activity and Wasm footprint.",
+    "name" : "Realm monitor"
+  }, {
+    "description" : "Bring the signed-in user's declared graph facts (algorithm results kept in the graph) up to date",
+    "name" : "Graph facts"
+  }, {
+    "description" : "What this server is built from",
+    "name" : "About"
+  }, {
+    "description" : "Work the appliance is doing",
+    "name" : "Activity"
+  }, {
+    "description" : "Admin: start, watch and cancel slow resumable materializations of expensive queries",
+    "name" : "KG Fills"
+  }, {
+    "description" : "Record facts directly into the caller's memory, bypassing LLM extraction",
+    "name" : "Memory"
+  }, {
+    "description" : "The signed-in user's context layer: their named memory contexts, and the browser observations pushed into it",
+    "name" : "Context"
   }, {
     "description" : "What your agents ask you to approve",
     "name" : "Requests"
