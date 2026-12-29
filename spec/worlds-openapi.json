@@ -6199,12 +6199,51 @@
         "required" : [ "confirmed", "description", "metadata", "name", "source", "type" ],
         "type" : "object"
       },
-      "DirectoryInstallRefusal" : {
-        "description" : "A directory install that failed. Every refusal carries the same two keys",
+      "DirectoryInstallProblem" : {
+        "description" : "One problem a refused realm install found in the realm",
         "properties" : {
+          "file" : {
+            "description" : "The file, relative to the realm root, when known",
+            "type" : "string"
+          },
+          "message" : {
+            "description" : "What went wrong",
+            "type" : "string"
+          },
+          "severity" : {
+            "description" : "NOTE is worth a look; WARNING degrades a feature; ERROR breaks one",
+            "enum" : [ "NOTE", "WARNING", "ERROR" ],
+            "type" : "string"
+          },
+          "source" : {
+            "description" : "Where the problem was found, such as `realms/<name>` or `realms/<name>/producers/x.yml`",
+            "type" : "string"
+          },
+          "suggestion" : {
+            "description" : "How to fix it, when there is a suggestion",
+            "type" : "string"
+          }
+        },
+        "required" : [ "message", "severity", "source" ],
+        "type" : "object"
+      },
+      "DirectoryInstallRefusal" : {
+        "description" : "A directory install that failed. Every refusal carries a status and message. Realm operation failures also carry a support code.",
+        "properties" : {
+          "code" : {
+            "description" : "Support code for a realm operation failure, when available",
+            "type" : "string"
+          },
           "message" : {
             "description" : "Why the install failed: an unsupported type, a missing spec URL, or what the installer reported",
             "type" : "string"
+          },
+          "problems" : {
+            "description" : "For a realm that was refused because it loaded with problems: each problem, so the owner can see what to fix. Absent otherwise",
+            "items" : {
+              "$ref" : "#/components/schemas/DirectoryInstallProblem"
+            },
+            "type" : "array"
           },
           "status" : {
             "description" : "Always \"error\"",
@@ -25755,7 +25794,7 @@
                 }
               }
             },
-            "description" : "The request was authenticated by an API key, which cannot manage keys"
+            "description" : "The request was authenticated by an API key or an access token, which cannot manage keys"
           }
         },
         "summary" : "Mint a key; the response is the only time the key is shown",
@@ -30571,7 +30610,7 @@
                 }
               }
             },
-            "description" : "Unsupported type or missing source"
+            "description" : "Invalid directory entry or unsuccessful installation. Realm operation failures include a support code, and a refused realm install lists its problems"
           },
           "409" : {
             "content" : {
@@ -38716,7 +38755,7 @@
                 }
               }
             },
-            "description" : "Realm operation unavailable"
+            "description" : "The network is unavailable, world information could not be read, or the outcome could not be confirmed. The message explains how to recover."
           },
           "507" : {
             "content" : {
@@ -38776,7 +38815,7 @@
                 }
               }
             },
-            "description" : "Realm operation unavailable"
+            "description" : "The network is unavailable, world information could not be read, or the outcome could not be confirmed. The message explains how to recover."
           },
           "507" : {
             "content" : {
@@ -38906,7 +38945,7 @@
                 }
               }
             },
-            "description" : "Realm operation unavailable"
+            "description" : "The network is unavailable, world information could not be read, or the outcome could not be confirmed. The message explains how to recover."
           },
           "507" : {
             "content" : {
@@ -39121,7 +39160,7 @@
                 }
               }
             },
-            "description" : "Realm operation unavailable"
+            "description" : "The network is unavailable, world information could not be read, or the outcome could not be confirmed. The message explains how to recover."
           },
           "507" : {
             "content" : {
@@ -43744,7 +43783,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:40275"
+    "url" : "http://localhost:40881"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
