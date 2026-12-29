@@ -402,7 +402,7 @@
             "type" : "boolean"
           },
           "path" : {
-            "description" : "Absolute path, inside the appliance container, of a mounted realm directory with a realm.ts or a realm.yml, such as /realms/realm-esg. Loaded in place, never cloned or copied; the directory's name becomes the realm's. Takes precedence over repo",
+            "description" : "Absolute path, on the server, of a realm directory with a realm.ts or a realm.yml, such as /realms/realm-esg on an appliance. Never one in the server's own storage; on an appliance or a hosted server, only one inside a folder its operator listed in `assistant.realm-artifact-capture.local-roots`. Loaded in place, never cloned or copied; the directory's name becomes the realm's. Takes precedence over repo",
             "type" : "string"
           },
           "planId" : {
@@ -39534,7 +39534,7 @@
                 }
               }
             },
-            "description" : "Neither repo nor path was given, or the path is not a mounted realm directory (`code` validation_failed)"
+            "description" : "Neither repo nor path was given, or no realm can be installed from the path (`code` validation_failed): it is missing, holds no realm.ts or realm.yml, or is not in a folder this server reads realms from. The answer is the same for all three and says what to do"
           },
           "404" : {
             "content" : {
@@ -44618,7 +44618,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:35497"
+    "url" : "http://localhost:45947"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
