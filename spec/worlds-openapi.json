@@ -12552,7 +12552,7 @@
         "description" : "One onboarding step and the answer to its own question",
         "properties" : {
           "detail" : {
-            "description" : "Why the status is UNKNOWN, in the step author's words; null otherwise",
+            "description" : "Why the status is UNKNOWN, for a person to read: the step declares no query, its query failed, or the world is still taking in a change; null otherwise",
             "type" : "string"
           },
           "dismissed" : {
@@ -12567,6 +12567,12 @@
             "additionalProperties" : true,
             "description" : "Everything else the step's YAML declared, carried through uninterpreted: a console reads a route from it, a chat surface an input. Open by contract",
             "type" : "object"
+          },
+          "retryAfterSeconds" : {
+            "description" : "Set only when the status is UNKNOWN because the world is still taking in a change, so the step's query was not run: about how many seconds until asking again gives its real status, at least 1. A client asks again after it. Null otherwise",
+            "format" : "int64",
+            "minimum" : 1,
+            "type" : "integer"
           },
           "status" : {
             "description" : "DONE, TODO, or UNKNOWN when the step's query could not be answered — which must not be shown as outstanding work",
@@ -38099,7 +38105,7 @@
     },
     "/api/v1/next-steps" : {
       "get" : {
-        "description" : "`status` is DONE, TODO or UNKNOWN. UNKNOWN means the step's own query could not be answered — `detail` says why — and must not be shown as outstanding work: a surface that nags on a broken query nags hardest when the appliance is least well.",
+        "description" : "`status` is DONE, TODO or UNKNOWN. UNKNOWN means the step's own query could not be answered — `detail` says why — and must not be shown as outstanding work: a surface that nags on a broken query nags hardest when the appliance is least well. While the world is still settling after a change (a rebuild running after a short wait), the steps with a query are UNKNOWN rather than the request waiting for it, and each carries `retryAfterSeconds`: ask again after that many seconds for their real status. It is null on every other step. The steps not yet checked when the user switches to another world are UNKNOWN the same way. A request made while a switched-to world is still building waits for it, as every read of the world does: `/world/progress` says when it is ready.",
         "operationId" : "nextSteps",
         "parameters" : [ {
           "description" : "Optional, and never needed: the call always acts as the signed-in user. Naming that user changes nothing; naming anyone else is refused with 403.",
@@ -45011,7 +45017,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:42159"
+    "url" : "http://localhost:42475"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
