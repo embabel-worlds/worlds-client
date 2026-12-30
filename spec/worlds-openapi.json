@@ -14071,7 +14071,7 @@
         "description" : "A data source an execution could not read: the producer, the operation it was asked, and how it failed",
         "properties" : {
           "failure" : {
-            "description" : "How it failed: `HTTP <status>` where the source answered with one; otherwise TIMEOUT, GATEWAY, CONNECTION, RATE_LIMITED, CONFLICT, PERMANENT, AUTH_EXPIRED, UNREADABLE_ANSWER, ARGUMENT_REFUSED or FILTER_REFUSED",
+            "description" : "How it failed: `HTTP <status>` where the source answered with one; otherwise TIMEOUT, GATEWAY, CONNECTION, RATE_LIMITED, CONFLICT, PERMANENT, AUTH_EXPIRED, BUSY, STATEMENT_REFUSED, UNREADABLE_ANSWER, ARGUMENT_REFUSED or FILTER_REFUSED",
             "type" : "string"
           },
           "operation" : {
@@ -44618,7 +44618,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:45947"
+    "url" : "http://localhost:43903"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
