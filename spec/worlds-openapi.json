@@ -6834,6 +6834,31 @@
         "required" : [ "section", "uri" ],
         "type" : "object"
       },
+      "DocumentSizeLimits" : {
+        "description" : "How large a document or an attachment may be, in bytes, so a client can check a file before it sends it. A file past `refuseOver` is refused with a 413, but a client still sending its body may meet a closed connection instead, with or without `Expect: 100-continue`, so check first",
+        "properties" : {
+          "attachmentMax" : {
+            "description" : "The largest file POST /chat/attachment takes: 50 MB (50000000 bytes, decimal megabytes), or refuseOver when that is smaller, since no upload larger than it is read. Larger is a 413",
+            "example" : 50000000,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "okUpTo" : {
+            "description" : "The largest document added without asking (assistant.documents.limits.ok-up-to, 25 MB as shipped: 25000000 bytes, decimal megabytes). Larger is a 428 `large`, added once the person says yes; the synchronous upload takes no larger",
+            "example" : 25000000,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "refuseOver" : {
+            "description" : "The largest document added at all, even with a yes (assistant.documents.limits.refuse-over, 200 MB as shipped: 200000000 bytes, decimal megabytes). Larger is a 413",
+            "example" : 200000000,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "attachmentMax", "okUpTo", "refuseOver" ],
+        "type" : "object"
+      },
       "DocumentsMovingRefusal" : {
         "description" : "A 503 from a documents endpoint: the world's stored documents are being moved to where it now keeps them, and are listed and added again once that is done. Nothing is lost",
         "properties" : {
@@ -10566,7 +10591,7 @@
             "type" : "object"
           },
           "cypher" : {
-            "description" : "The cypher that actually ran, after scope rewriting.",
+            "description" : "The cypher that actually ran, after scope rewriting. Empty where a question was refused and none was run.",
             "type" : "string"
           },
           "dataContract" : {
@@ -14071,7 +14096,7 @@
         "description" : "A data source an execution could not read: the producer, the operation it was asked, and how it failed",
         "properties" : {
           "failure" : {
-            "description" : "How it failed: `HTTP <status>` where the source answered with one; otherwise TIMEOUT, GATEWAY, CONNECTION, RATE_LIMITED, CONFLICT, PERMANENT, AUTH_EXPIRED, BUSY, STATEMENT_REFUSED, UNREADABLE_ANSWER, ARGUMENT_REFUSED or FILTER_REFUSED",
+            "description" : "How it failed: `HTTP <status>` where the source answered with one; otherwise TIMEOUT, GATEWAY, CONNECTION, RATE_LIMITED, CONFLICT, PERMANENT, AUTH_EXPIRED, CREDENTIAL_MISSING, CREDENTIAL_REJECTED, BUSY, STATEMENT_REFUSED, UNREADABLE_ANSWER, ARGUMENT_REFUSED or FILTER_REFUSED",
             "type" : "string"
           },
           "operation" : {
@@ -14079,7 +14104,7 @@
             "type" : "string"
           },
           "producer" : {
-            "description" : "The producer, as its realm declares it",
+            "description" : "The producer, as its realm declares it; the record type that was not read, where `failure` is CREDENTIAL_MISSING or CREDENTIAL_REJECTED",
             "type" : "string"
           }
         },
@@ -19049,6 +19074,10 @@
             "items" : { },
             "type" : "array"
           },
+          "column" : {
+            "description" : "The column of the view this param selects by. A caller's equality filter on that column is then run as this param, so the view reads only what the param reads.",
+            "type" : "string"
+          },
           "default" : {
             "description" : "Used when an invocation omits this param. Absent = required on invocation, unless required: false."
           },
@@ -20222,6 +20251,21 @@
         "required" : [ "actionCompilerLlm", "apiExplorerLlm", "chat", "codingLlm", "fallbackCodingLlm", "lensLlm", "memoryLlm", "plannerLlm", "rankerLlm" ],
         "type" : "object"
       },
+      "WorldLoadFailure" : {
+        "description" : "The selected world failed to load. Nothing falls back: the world stays selected until the user switches",
+        "properties" : {
+          "message" : {
+            "description" : "What happened and what to do, written to be shown",
+            "type" : "string"
+          },
+          "previousWorld" : {
+            "description" : "The world the user switched from, to offer switching back to; null when the failure followed no switch",
+            "type" : "string"
+          }
+        },
+        "required" : [ "message" ],
+        "type" : "object"
+      },
       "WorldManagementRefusal" : {
         "description" : "A refusal from the world management surface. Carries only the reason, with no status word — the status code is the only other fact and the body does not repeat it",
         "properties" : {
@@ -20336,27 +20380,39 @@
         "type" : "object"
       },
       "WorldProvisioningStatus" : {
-        "description" : "How far a world being made for the first time has got. Only `provisioning` is present when nothing is being made",
+        "description" : "How far a world being built has got, and whether the selected world is ready. The phase keys are absent when nothing is being built",
         "properties" : {
           "elapsedSeconds" : {
             "description" : "Whole seconds since the build started. Absent when nothing is being provisioned",
             "format" : "int64",
             "type" : "integer"
           },
+          "failure" : {
+            "$ref" : "#/components/schemas/WorldLoadFailure",
+            "description" : "Why the selected world is not ready, when its last load failed; null otherwise. The world stays selected"
+          },
           "phase" : {
             "description" : "The current build phase, lower case. Absent when nothing is being provisioned",
             "type" : "string"
           },
           "provisioning" : {
-            "description" : "True while this user's world is being built for the first time",
+            "description" : "True while this user's world is being built, for the first time or after a switch",
+            "type" : "boolean"
+          },
+          "ready" : {
+            "description" : "True once the selected world is built and served. After a switch, poll until this is true",
             "type" : "boolean"
           },
           "saying" : {
             "description" : "A sentence describing the phase, written to be shown. Absent when nothing is being provisioned",
             "type" : "string"
+          },
+          "world" : {
+            "description" : "The world this user has selected, by name",
+            "type" : "string"
           }
         },
-        "required" : [ "provisioning" ],
+        "required" : [ "provisioning", "ready", "world" ],
         "type" : "object"
       },
       "WorldRealmSummary" : {
@@ -20446,6 +20502,35 @@
           }
         },
         "required" : [ "active", "name", "path" ],
+        "type" : "object"
+      },
+      "WorldSwitched" : {
+        "description" : "A world was switched to. It may still be building: poll `progress` until it reports `ready`, or a `failure`",
+        "properties" : {
+          "name" : {
+            "description" : "The world switched to",
+            "type" : "string"
+          },
+          "path" : {
+            "description" : "Where the world lives on the appliance's disk",
+            "type" : "string"
+          },
+          "progress" : {
+            "description" : "The read that reports the build, its readiness and any failure",
+            "example" : "/api/v1/world/progress",
+            "type" : "string"
+          },
+          "ready" : {
+            "description" : "True when the world is already built and served, as for a switch to the world already selected",
+            "type" : "boolean"
+          },
+          "status" : {
+            "description" : "Always `switched`",
+            "example" : "switched",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "path", "progress", "ready", "status" ],
         "type" : "object"
       },
       "WorldToolCatalog" : {
@@ -24658,7 +24743,7 @@
                 }
               }
             },
-            "description" : "You are neither the agent's Sponsor nor the world's owner, or you signed in with an API key"
+            "description" : "You are neither the agent's Sponsor nor the world's owner, or you signed in with an API key or an access token"
           },
           "404" : {
             "description" : "No such agent in your world"
@@ -24800,6 +24885,16 @@
               }
             },
             "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Turned away: only a person resumes an Agent, not an access token, an Agent's run or a key scoped to Agents, so nothing was done; the message says where a person does it"
           },
           "404" : {
             "description" : "No agent of that name in your world"
@@ -31709,6 +31804,26 @@
         "tags" : [ "Documents" ]
       }
     },
+    "/api/v1/documents/limits" : {
+      "get" : {
+        "description" : "The size limits in bytes: what is added without asking, the most a document may be, and the most a chat attachment may be. Check a file before sending it: a document past `refuseOver`, or an attachment past `attachmentMax`, is refused, and a client still sending its body may see a closed connection rather than the 413, with or without `Expect: 100-continue`. A document past `okUpTo` is not refused: it is added once the person says yes (a 428 `large`).",
+        "operationId" : "limits",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentSizeLimits"
+                }
+              }
+            },
+            "description" : "The limits, in bytes"
+          }
+        },
+        "summary" : "How large a document or attachment may be",
+        "tags" : [ "Documents" ]
+      }
+    },
     "/api/v1/documents/outline" : {
       "get" : {
         "description" : "Headings only, each once: id, title, ordinal, depth and whether it has words of its own. A document ingested before sections were ordered lists none, with a message saying so.",
@@ -32520,6 +32635,16 @@
               }
             },
             "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Turned away: only a person lifts the halt, not an access token, an Agent's run or a key scoped to Agents, so nothing was done; the message says where a person does it"
           }
         },
         "summary" : "Lift the halt: every agent back as it was",
@@ -32866,6 +32991,16 @@
             },
             "description" : "The Realm name or the body failed validation"
           },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Turned away: only a person approves a realm or takes its approval back, not an access token, an Agent's run or a key scoped to Agents, so nothing was done; the message says where a person does it"
+          },
           "409" : {
             "content" : {
               "*/*" : {
@@ -33004,6 +33139,16 @@
             },
             "description" : "The Realm name or the body failed validation"
           },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Turned away: only a person approves a realm or takes its approval back, not an access token, an Agent's run or a key scoped to Agents, so nothing was done; the message says where a person does it"
+          },
           "409" : {
             "content" : {
               "*/*" : {
@@ -33062,6 +33207,16 @@
               }
             },
             "description" : "The Realm name or the body failed validation"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Turned away: only a person approves a realm or takes its approval back, not an access token, an Agent's run or a key scoped to Agents, so nothing was done; the message says where a person does it"
           },
           "409" : {
             "content" : {
@@ -33161,6 +33316,16 @@
             },
             "description" : "The approvals as they now stand"
           },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Turned away: only a person decides what a realm's API may be asked to do, not a program with an access token, an Agent's run or a key scoped to Agents"
+          },
           "422" : {
             "content" : {
               "*/*" : {
@@ -33199,6 +33364,16 @@
               }
             },
             "description" : "The approvals as they now stand"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Turned away: only a person decides what a realm's API may be asked to do, not a program with an access token, an Agent's run or a key scoped to Agents"
           },
           "422" : {
             "content" : {
@@ -33247,6 +33422,16 @@
             },
             "description" : "The approvals as they now stand"
           },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Turned away: only a person decides what a realm's API may be asked to do, not a program with an access token, an Agent's run or a key scoped to Agents"
+          },
           "422" : {
             "content" : {
               "*/*" : {
@@ -33293,6 +33478,16 @@
               }
             },
             "description" : "The approvals as they now stand"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Turned away: only a person decides what a realm's API may be asked to do, not a program with an access token, an Agent's run or a key scoped to Agents"
           },
           "422" : {
             "content" : {
@@ -40746,6 +40941,16 @@
             },
             "description" : "No authenticated principal"
           },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Turned away: only a person decides a request, not an access token, an Agent's run or a key scoped to Agents, so nothing was done; the message says where a person does it"
+          },
           "404" : {
             "description" : "No such request in your world"
           },
@@ -43736,11 +43941,15 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/WorldBudgetSetResponse"
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/WorldBudgetSetResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/ApiError"
+                  } ]
                 }
               }
             },
-            "description" : "Refused because the request was made on behalf of an agent's run; only a person sets the World Budget"
+            "description" : "Refused because the request was made on behalf of an agent's run, or by a program with an access token; only a person sets the World Budget"
           },
           "404" : {
             "description" : "No world"
@@ -43829,11 +44038,15 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/WorldBudgetSetResponse"
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/WorldBudgetSetResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/ApiError"
+                  } ]
                 }
               }
             },
-            "description" : "Refused because the request was made on behalf of an agent's run; only a person prices a model"
+            "description" : "Refused because the request was made on behalf of an agent's run, or by a program with an access token; only a person prices a model"
           },
           "404" : {
             "description" : "No world"
@@ -44209,7 +44422,7 @@
     },
     "/api/v1/world/progress" : {
       "get" : {
-        "description" : "What a world being made for the first time is up to. Empty once there is nothing in progress.",
+        "description" : "What a world being built is up to, and whether the selected world is ready. After a switch, poll until `world` names it and `ready` is true.",
         "operationId" : "provisioning",
         "responses" : {
           "200" : {
@@ -44220,7 +44433,7 @@
                 }
               }
             },
-            "description" : "The current phase, or an empty object"
+            "description" : "The current phase, if any, and whether the selected world is ready"
           }
         },
         "summary" : "World provisioning progress",
@@ -44534,7 +44747,7 @@
     },
     "/api/v1/worlds/{name}/reset" : {
       "post" : {
-        "description" : "Wipes the world's `config/` directory and re-clones it from the default template. **The `data/` directory is left untouched** — documents, vibe-coded apps, tasks, learnings, generated artifacts and entered secrets are preserved. To wipe everything including data, delete the world instead.",
+        "description" : "Replaces the world's `config/` directory with the default template's, fetched first: a reset that fails leaves `config/` as it was. **The `data/` directory is left untouched** — documents, vibe-coded apps, tasks, learnings, generated artifacts and entered secrets are preserved. To wipe everything including data, delete the world instead.",
         "operationId" : "factoryReset",
         "parameters" : [ {
           "description" : "Name of one of the current user's worlds, as listed by GET /worlds; its `config/` is replaced from the bootstrap template and `data/` kept. The active world is rebuilt straight away; a name with no directory, or containing `/`, `\\` or `..`, or starting with `.`, answers 404",
@@ -44565,6 +44778,16 @@
               }
             },
             "description" : "World not found"
+          },
+          "500" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorldManagementRefusal"
+                }
+              }
+            },
+            "description" : "World not reset: the template could not be fetched or has no `config/`, or the world's `config/` could not be replaced. `config/` is as it was, unless the reason says it was set aside"
           }
         },
         "summary" : "Factory reset world",
@@ -44573,7 +44796,7 @@
     },
     "/api/v1/worlds/{name}/switch" : {
       "post" : {
-        "description" : "Switches the current user to a different world.",
+        "description" : "Switches the current user to a different world. It answers once the choice is saved, while the world builds; poll GET /api/v1/world/progress until it reports the world ready, or a failure. With wait=true it answers once the world is built.",
         "operationId" : "switchWorld",
         "parameters" : [ {
           "description" : "Name of one of the current user's worlds, as listed by GET /worlds; a name with no world content, or containing `/`, `\\` or `..`, or starting with `.`, answers 404. The choice is saved on the user, so it holds across sessions",
@@ -44583,17 +44806,30 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "True to answer only once the world is built, as a switch did before it answered first; false by default",
+          "in" : "query",
+          "name" : "wait",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
         } ],
         "responses" : {
           "200" : {
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/WorldChanged"
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/WorldSwitched"
+                  }, {
+                    "$ref" : "#/components/schemas/WorldChanged"
+                  } ]
                 }
               }
             },
-            "description" : "Switched successfully"
+            "description" : "Switched: a `WorldSwitched` while the world builds or is ready, or with wait=true a `WorldChanged` once it is built"
           },
           "404" : {
             "content" : {
@@ -44618,7 +44854,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:43399"
+    "url" : "http://localhost:36209"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
