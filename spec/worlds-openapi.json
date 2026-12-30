@@ -17004,6 +17004,12 @@
               "type" : "string"
             },
             "type" : "array"
+          },
+          "workedOut" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -39042,7 +39048,7 @@
                 }
               }
             },
-            "description" : "Your world's rules or its records no longer allow it; it still waits"
+            "description" : "Your world's rules or its records no longer allow it, so it still waits; or somebody has answered it already"
           }
         },
         "summary" : "Save what a visitor asked for as a record of your world",
@@ -39103,6 +39109,16 @@
               }
             },
             "description" : "You have no such request waiting"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A confirm of it has begun and not finished. Confirm it again to finish it"
           }
         },
         "summary" : "Drop what a visitor asked for",
@@ -44854,7 +44870,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:46025"
+    "url" : "http://localhost:36727"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
