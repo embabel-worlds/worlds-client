@@ -13103,6 +13103,35 @@
         "required" : [ "id", "title" ],
         "type" : "object"
       },
+      "PageVisitorView" : {
+        "description" : "Somebody who has signed in to one of your published pages. They are no user of this server",
+        "properties" : {
+          "id" : {
+            "description" : "Who they are to you, the same each time they sign in",
+            "type" : "string"
+          },
+          "joined" : {
+            "description" : "When they first signed in",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "lastVisited" : {
+            "description" : "The day they last signed in",
+            "format" : "date",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "What they are called where they signed in. They may choose it, so it proves nothing",
+            "type" : "string"
+          },
+          "test" : {
+            "description" : "Whether the test sign-in said so, which lets anybody be anybody",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "joined", "lastVisited", "name", "test" ],
+        "type" : "object"
+      },
       "PairedApprovalSettings" : {
         "description" : "How long a paired sender's request waits for the owner, and what it may be set to",
         "properties" : {
@@ -39125,6 +39154,118 @@
         "tags" : [ "Published pages" ]
       }
     },
+    "/api/v1/published-pages/visitors" : {
+      "get" : {
+        "operationId" : "listPageVisitors",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PageVisitorView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Your visitors. No email address is kept"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is an API key or an Agent's run, not a person"
+          }
+        },
+        "summary" : "Who has signed in to your published pages, the latest 100 first",
+        "tags" : [ "Published pages" ]
+      }
+    },
+    "/api/v1/published-pages/visitors/{id}/forget" : {
+      "post" : {
+        "description" : "Requests of theirs that wait for you go too. Records they sent stay in your world until you delete them. If they sign in again they are somebody new and see none of those.",
+        "operationId" : "forgetPageVisitor",
+        "parameters" : [ {
+          "description" : "The visitor's id, `visitor_…`, as the list gives it",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "They are forgotten"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is an API key or an Agent's run, not a person"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "You have no such visitor"
+          }
+        },
+        "summary" : "Sign a visitor out and forget who they are",
+        "tags" : [ "Published pages" ]
+      }
+    },
     "/api/v1/published-pages/{slug}/publish" : {
       "post" : {
         "operationId" : "publishPage",
@@ -44870,7 +45011,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:38977"
+    "url" : "http://localhost:42159"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
