@@ -12645,7 +12645,7 @@
           },
           "properties" : {
             "additionalProperties" : { },
-            "description" : "Further property values set on the node, by key; a key starting with `_` is refused. A shape-only export keeps the keys and blanks the values: text becomes `…`, numbers 0, lists item by item, booleans are kept",
+            "description" : "Further property values set on the node, by key; a key starting with `_` is refused, and an `id` is left out, as the node keeps its own. A shape-only export keeps the keys and blanks the values: text becomes `…`, numbers 0, lists item by item, booleans are kept",
             "type" : "object"
           }
         },
@@ -45458,7 +45458,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:34291"
+    "url" : "http://localhost:35943"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
