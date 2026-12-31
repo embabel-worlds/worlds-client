@@ -2493,11 +2493,11 @@
         "description" : "Everything waiting on you, oldest first, with a count and the sources that could not be read",
         "properties" : {
           "complete" : {
-            "description" : "True when every source was read, so the list is the whole of what is waiting",
+            "description" : "True when every source was read and listed whole, so the list is all of what is waiting",
             "type" : "boolean"
           },
           "count" : {
-            "description" : "Number of items listed. When `unreadable` is not empty this is a floor, not the whole count",
+            "description" : "Number of items listed. When `unreadable` or `more` is not empty this is a floor, not the whole count",
             "format" : "int32",
             "type" : "integer"
           },
@@ -2505,6 +2505,13 @@
             "description" : "Items waiting, oldest first",
             "items" : {
               "$ref" : "#/components/schemas/ApprovalItem"
+            },
+            "type" : "array"
+          },
+          "more" : {
+            "description" : "Sources with more waiting than is listed; empty when the list is complete",
+            "items" : {
+              "$ref" : "#/components/schemas/MoreWaiting"
             },
             "type" : "array"
           },
@@ -2516,7 +2523,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "complete", "count", "items", "unreadable" ],
+        "required" : [ "complete", "count", "items", "more", "unreadable" ],
         "type" : "object"
       },
       "ApprovalOrigin" : {
@@ -11975,6 +11982,20 @@
         "required" : [ "bufferSize", "entries", "truncated" ],
         "type" : "object"
       },
+      "ManyRequests" : {
+        "description" : "Which requests to answer: those you were shown, by id",
+        "properties" : {
+          "ids" : {
+            "description" : "At most 200 ids, as the list gives them. One that came since is not answered",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "ids" ],
+        "type" : "object"
+      },
       "McpDoorsView" : {
         "description" : "Where a coding agent connects. The chat door is always there; the code door is present only on an appliance that enabled it, and its key is ABSENT rather than null when it is not.",
         "properties" : {
@@ -12452,6 +12473,30 @@
           }
         },
         "required" : [ "name", "provider" ],
+        "type" : "object"
+      },
+      "MoreWaiting" : {
+        "description" : "A kind of Approval with more waiting than this list shows",
+        "properties" : {
+          "atLeast" : {
+            "description" : "True when counting stopped at `waiting`, so there are at least that many",
+            "type" : "boolean"
+          },
+          "path" : {
+            "description" : "Where all of them can be read, a page at a time",
+            "type" : "string"
+          },
+          "source" : {
+            "description" : "Name of the source: `published-pages`",
+            "type" : "string"
+          },
+          "waiting" : {
+            "description" : "How many of this kind wait in all, those listed included",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "atLeast", "path", "source", "waiting" ],
         "type" : "object"
       },
       "MutualTLSSecurityScheme" : {
@@ -15780,6 +15825,26 @@
         "required" : [ "removed", "timeline" ],
         "type" : "object"
       },
+      "RequestAnswerView" : {
+        "description" : "What came of one request",
+        "properties" : {
+          "id" : {
+            "description" : "The request",
+            "type" : "string"
+          },
+          "message" : {
+            "description" : "What to know or do about it; empty when it is done",
+            "type" : "string"
+          },
+          "outcome" : {
+            "description" : "DONE, GONE when it no longer waits, BEING_ANSWERED, REFUSED by your world, UNSURE when it may be saved already and that cannot be told now, or NOT_TRIED",
+            "enum" : [ "DONE", "GONE", "BEING_ANSWERED", "REFUSED", "UNSURE", "NOT_TRIED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "message", "outcome" ],
+        "type" : "object"
+      },
       "RequestMessage" : {
         "description" : "One message of an OpenAI chat request's history",
         "properties" : {
@@ -15792,6 +15857,25 @@
           }
         },
         "required" : [ "role" ],
+        "type" : "object"
+      },
+      "RequestVisitorView" : {
+        "description" : "The visitor who asked",
+        "properties" : {
+          "id" : {
+            "description" : "Who they are to you: what to list their requests by",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "What they are called where they signed in. They may choose it, so it proves nothing",
+            "type" : "string"
+          },
+          "test" : {
+            "description" : "Whether the test sign-in said so, which lets anybody be anybody",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "test" ],
         "type" : "object"
       },
       "ResolvedModel" : {
@@ -19574,6 +19658,89 @@
           }
         },
         "required" : [ "realmName" ],
+        "type" : "object"
+      },
+      "WaitingRequestView" : {
+        "description" : "A record a visitor asked for, which waits for you. Its words are the visitor's own",
+        "properties" : {
+          "askedAt" : {
+            "description" : "When it came",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "checked" : {
+            "description" : "Whether your world's rules allowed it when it came. They are asked again when you confirm it",
+            "type" : "boolean"
+          },
+          "damaged" : {
+            "description" : "True when what was sent is damaged and cannot be read: its type, reference and fields are empty, who asked is not known, and it can only be declined",
+            "type" : "boolean"
+          },
+          "fields" : {
+            "additionalProperties" : { },
+            "description" : "What the visitor sent, and what the page itself sets",
+            "type" : "object"
+          },
+          "id" : {
+            "description" : "What to answer it by",
+            "type" : "string"
+          },
+          "links" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "description" : "The reference of each record it leads to, by the relationship",
+            "type" : "object"
+          },
+          "oneOfMany" : {
+            "description" : "Whether its sender had several waiting already when it came. Those are listed after everybody else's",
+            "type" : "boolean"
+          },
+          "page" : {
+            "description" : "The page it was sent from",
+            "type" : "string"
+          },
+          "reference" : {
+            "description" : "The reference the visitor was given",
+            "type" : "string"
+          },
+          "type" : {
+            "description" : "The type of record",
+            "type" : "string"
+          },
+          "visitor" : {
+            "$ref" : "#/components/schemas/RequestVisitorView",
+            "description" : "Who asked; null when they had not signed in"
+          }
+        },
+        "required" : [ "askedAt", "checked", "damaged", "fields", "id", "links", "oneOfMany", "page", "reference", "type" ],
+        "type" : "object"
+      },
+      "WaitingRequestsView" : {
+        "description" : "Some of what waits for you",
+        "properties" : {
+          "atLeast" : {
+            "description" : "True when there are at least `count`, and there may be more: counting stops at 1,000, and a search reads no more than the newest 1,000 for words that begin neither a reference nor a name",
+            "type" : "boolean"
+          },
+          "count" : {
+            "description" : "How many there are in all, or for a search how many it found",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "next" : {
+            "description" : "What to send as `after` for the next page; null when this is the last, and always for a search",
+            "type" : "string"
+          },
+          "requests" : {
+            "description" : "The requests",
+            "items" : {
+              "$ref" : "#/components/schemas/WaitingRequestView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "atLeast", "count", "requests" ],
         "type" : "object"
       },
       "WatchView" : {
@@ -26244,7 +26411,7 @@
     },
     "/api/v1/approvals" : {
       "get" : {
-        "description" : "Held requests, requests whose outcome is unknown, open reflection proposals and questions scripts have asked, each with who asked, its age and what approving does. The list is not paged. A source that could not be read is named in `unreadable`, and then `count` is a floor.",
+        "description" : "Held requests, requests whose outcome is unknown, open reflection proposals and questions scripts have asked, each with who asked, its age and what approving does. The list is not paged. A source that could not be read is named in `unreadable`, and one with more waiting than is listed in `more`. Then `count` is a floor.",
         "operationId" : "listApprovals",
         "responses" : {
           "200" : {
@@ -39019,6 +39186,253 @@
         "tags" : [ "Published pages" ]
       }
     },
+    "/api/v1/published-pages/requests" : {
+      "get" : {
+        "description" : "The oldest first. Of one sender only the first few stand among everybody's, and the rest come after them. Give one of `page`, `visitor` and `search`, or none.",
+        "operationId" : "listVisitorRequests",
+        "parameters" : [ {
+          "description" : "Only those of this page, by its address",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only those of this visitor, by their id",
+          "in" : "query",
+          "name" : "visitor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "2 to 100 characters: how a reference or a name begins, or words that were sent",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "`next` of the page before",
+          "in" : "query",
+          "name" : "after",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "How many, from 1 to 200",
+          "in" : "query",
+          "name" : "most",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaitingRequestsView"
+                }
+              }
+            },
+            "description" : "Some of what waits"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "What was asked cannot be read; the message says why"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is an API key or an Agent's run, not a person"
+          }
+        },
+        "summary" : "What visitors of your pages asked for, a page at a time",
+        "tags" : [ "Published pages" ]
+      }
+    },
+    "/api/v1/published-pages/requests/confirm" : {
+      "post" : {
+        "description" : "Each is judged and saved like a single one, one after another, and one that is refused stops no other. If the call is cut off, or some were not tried, send it again: nothing is saved twice.",
+        "operationId" : "confirmVisitorRequests",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ManyRequests"
+              }
+            }
+          },
+          "description" : "The requests you were shown and confirm",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RequestAnswerView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "What came of each, in the order given"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No ids, or more than 200"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is an API key or an Agent's run, not a person"
+          }
+        },
+        "summary" : "Save what several visitors asked for, each as a record of your world",
+        "tags" : [ "Published pages" ]
+      }
+    },
+    "/api/v1/published-pages/requests/decline" : {
+      "post" : {
+        "operationId" : "declineVisitorRequests",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ManyRequests"
+              }
+            }
+          },
+          "description" : "The requests you were shown and decline",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RequestAnswerView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "What came of each, in the order given. One whose confirm has begun is not dropped"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No ids, or more than 200"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is an API key or an Agent's run, not a person"
+          }
+        },
+        "summary" : "Drop what several visitors asked for",
+        "tags" : [ "Published pages" ]
+      }
+    },
     "/api/v1/published-pages/requests/{id}/confirm" : {
       "post" : {
         "operationId" : "confirmVisitorRequest",
@@ -45016,7 +45430,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:44411"
+    "url" : "http://localhost:44125"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
