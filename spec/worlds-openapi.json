@@ -14258,7 +14258,7 @@
             "type" : "string"
           },
           "state" : {
-            "description" : "WAITING for you to publish it, LIVE, or PAUSED because it or something it uses has changed",
+            "description" : "WAITING for you to publish it, LIVE, or PAUSED because it or something it uses has changed, or because it cannot be read where it is kept",
             "enum" : [ "WAITING", "LIVE", "PAUSED" ],
             "type" : "string"
           },
@@ -19672,8 +19672,12 @@
             "description" : "Whether your world's rules allowed it when it came. They are asked again when you confirm it",
             "type" : "boolean"
           },
+          "confirmBegun" : {
+            "description" : "True when a confirm of it has begun and has not finished: it may be saved already, and it cannot be declined",
+            "type" : "boolean"
+          },
           "damaged" : {
-            "description" : "True when what was sent is damaged and cannot be read: its type, reference and fields are empty, who asked is not known, and it can only be declined",
+            "description" : "True when what was sent is damaged and cannot be read: its type, reference and fields are empty, who asked is not known, and it cannot be confirmed",
             "type" : "boolean"
           },
           "fields" : {
@@ -19713,7 +19717,7 @@
             "description" : "Who asked; null when they had not signed in"
           }
         },
-        "required" : [ "askedAt", "checked", "damaged", "fields", "id", "links", "oneOfMany", "page", "reference", "type" ],
+        "required" : [ "askedAt", "checked", "confirmBegun", "damaged", "fields", "id", "links", "oneOfMany", "page", "reference", "type" ],
         "type" : "object"
       },
       "WaitingRequestsView" : {
@@ -45430,7 +45434,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:44125"
+    "url" : "http://localhost:45069"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
