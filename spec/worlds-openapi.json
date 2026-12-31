@@ -14235,7 +14235,7 @@
         "description" : "One of your published pages",
         "properties" : {
           "mark" : {
-            "description" : "What to send back to publish the page exactly as it is here",
+            "description" : "What to send back to publish the page exactly as it is here. Empty while `unavailable` is true",
             "type" : "string"
           },
           "name" : {
@@ -14269,9 +14269,13 @@
             },
             "type" : "array",
             "uniqueItems" : true
+          },
+          "unavailable" : {
+            "description" : "True when the page cannot be read just now, so nobody can open it, whatever its state, and it cannot be published. The rest is as it was last kept. Ask again in a few minutes",
+            "type" : "boolean"
           }
         },
-        "required" : [ "mark", "name", "scope", "shows", "slug", "state", "takes" ],
+        "required" : [ "mark", "name", "scope", "shows", "slug", "state", "takes", "unavailable" ],
         "type" : "object"
       },
       "QosSpec" : {
@@ -39184,6 +39188,16 @@
               }
             },
             "description" : "The page cannot be published as it is; the message says what to change"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The page cannot be read just now; ask again in a few minutes"
           }
         },
         "summary" : "Ask for a page to be opened to people with no login",
@@ -39771,6 +39785,16 @@
               }
             },
             "description" : "The page has changed since you were shown it"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The page cannot be read just now; ask again in a few minutes"
           }
         },
         "summary" : "Open a page to people with no login, as you were shown it",
@@ -45434,7 +45458,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:45069"
+    "url" : "http://localhost:45151"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
