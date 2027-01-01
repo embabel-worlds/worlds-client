@@ -37489,7 +37489,7 @@
                 }
               }
             },
-            "description" : "Blank name or script"
+            "description" : "Blank name or script, or the name of one of the world's program lenses"
           },
           "401" : {
             "content" : {
@@ -45458,7 +45458,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:33267"
+    "url" : "http://localhost:46065"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
