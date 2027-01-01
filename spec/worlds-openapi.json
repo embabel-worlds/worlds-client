@@ -10723,7 +10723,7 @@
             "type" : "string"
           },
           "reason" : {
-            "description" : "Why a row snapshot's fresh run was not kept, when `refreshed` is false for that reason: the run failed or came back short, or was refused as any statement is — a result past what one statement may return is refused in the same words here as when the view's query is run directly. Absent otherwise.",
+            "description" : "Why a materialised view's fresh run was not kept, when `refreshed` is false for that reason: the run failed, was stopped or came back short, or was refused as any statement is — a result past what one statement may return is refused in the same words here as when the view's query is run directly. Absent otherwise.",
             "type" : "string"
           },
           "refreshed" : {
@@ -45458,7 +45458,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:37081"
+    "url" : "http://localhost:38915"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
