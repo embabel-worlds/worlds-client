@@ -7671,11 +7671,19 @@
         "description" : "Why an OpenAI-compatible request was refused",
         "properties" : {
           "code" : {
-            "description" : "model_not_found when no agent of that name may be talked to now, key_scope when the API key does not reach the agent or the world itself, invalid_request when there is no user message to answer or embabel_observing is asked of the world, model_not_loaded when a Desktop chat's Fornax4j model is not loaded now",
+            "description" : "model_not_found when no agent of that name may be talked to now, key_scope when the API key does not reach the agent or the world itself, invalid_request when there is no user message to answer or embabel_observing is asked of the world, model_not_loaded when a Desktop chat's Fornax4j model is not loaded now, key_unreadable when the chosen connection refused a Desktop chat's turn because its saved key can't be read",
+            "type" : "string"
+          },
+          "connection" : {
+            "description" : "For key_unreadable only: the chosen connection's id, as `GET /admin/providers` lists it in `connections`, whose key can't be read. Absent for every other code",
             "type" : "string"
           },
           "message" : {
             "description" : "Human-readable reason, e.g. why the agent may not be talked to now",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "For key_unreadable only: why the key can't be read, as `savedKey` in `GET /admin/providers` says it: `LOCKED` (unlock the keychain and try again), `SESSION_ENDED`, `UNREADABLE` or `UNAVAILABLE` (enter the key again). Absent for every other code",
             "type" : "string"
           },
           "type" : {
@@ -12312,11 +12320,11 @@
         "description" : "The language models the provider offers, and the one auto-selection picks",
         "properties" : {
           "default" : {
-            "description" : "The model auto-selection picks; the first listed when none resolves, and empty when there are none",
+            "description" : "The model auto-selection picks; the first listed when none resolves, and empty when there are none. While the chosen connection's saved key can't be read it may name that connection's model, which is not in models and refuses every call until the key can be read",
             "type" : "string"
           },
           "models" : {
-            "description" : "The model names. Empty when the provider could not be queried",
+            "description" : "The model names. Empty when the provider could not be queried. A name the chosen connection serves is left out while its saved key can't be read, since using it is refused",
             "items" : {
               "type" : "string"
             },
@@ -29002,7 +29010,7 @@
     },
     "/api/v1/chat/history" : {
       "get" : {
-        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo. A `media` item lists the pictures a model made in `images` too, each as the stream's `image` event sends it, without `turnId`. A question whose turn ended without answering it has a reply that says how, by `kind`: `interrupted` when the server closed on it, `stopped` when it was stopped, and `failed`, its `content` saying why, when the turn failed with no reply. Its `content` reads as text for a client that does not know the kind. A reply a finished background job's follow-up turn made carries `origin: \"job\"`, the `jobId` and `readOnly: true`. A question whose turn started background jobs lists them in `jobs`, oldest first, each as the stream's `job` event sends it, without `processId`, `sessionId`, `turnId`, `voiceCallId` and `ts`, so with its `place` and `retries`: running, or ended within the last hour, a job retried left out for the retry that names it as `retriedFrom`, which shows under the same `place`. A picture a job made names it as `jobId` in `images`. A reply the turn's chat model wrote carries `model: {name, where, via?}`, as that turn's running `turn` event named it. Nothing else does: what the server writes (a failure, a refusal, a notice, a command's or a job's output), an end reply, and a reply stored before replies were signed carry no `model`. A question asked on a voice call (`voice.callId` of POST /chat), and every item filed under it, a background job's later posts included, carry the call's id as `voiceCallId`; other items have no such key. A question that joined a voice turn the person added to (`continues` of POST /chat, #5405) carries that turn's id as `continues`; the turn it joined has a reply of kind `continued`.",
+        "description" : "Returns the full conversation history for the current session. Each reply is listed under the message it answers. Items carry messageId and, for a reply, inReplyTo. A `media` item lists the pictures a model made in `images` too, each as the stream's `image` event sends it, without `turnId`. A question whose turn ended without answering it has a reply that says how, by `kind`: `interrupted` when the server closed on it, `stopped` when it was stopped, and `failed`, its `content` saying why, when the turn failed with no reply. Its `content` reads as text for a client that does not know the kind. A reply that stands in for an answer because the chosen connection's saved key can't be read has kind `key`, its `content` the refusal's words, and `key: {connection, state, lever}`: the connection's id as GET /admin/providers lists it, why its key can't be read as that row's `savedKey` says (`LOCKED`, `SESSION_ENDED`, `UNREADABLE`, `UNAVAILABLE`), and `SOURCE` when choosing another source would answer too or `KEY_ONLY` when only the key would. A reply a finished background job's follow-up turn made carries `origin: \"job\"`, the `jobId` and `readOnly: true`. A question whose turn started background jobs lists them in `jobs`, oldest first, each as the stream's `job` event sends it, without `processId`, `sessionId`, `turnId`, `voiceCallId` and `ts`, so with its `place` and `retries`: running, or ended within the last hour, a job retried left out for the retry that names it as `retriedFrom`, which shows under the same `place`. A picture a job made names it as `jobId` in `images`. A reply the turn's chat model wrote carries `model: {name, where, via?}`, as that turn's running `turn` event named it. Nothing else does: what the server writes (a failure, a refusal, a notice, a command's or a job's output), an end reply, and a reply stored before replies were signed carry no `model`. A question asked on a voice call (`voice.callId` of POST /chat), and every item filed under it, a background job's later posts included, carry the call's id as `voiceCallId`; other items have no such key. A question that joined a voice turn the person added to (`continues` of POST /chat, #5405) carries that turn's id as `continues`; the turn it joined has a reply of kind `continued`.",
         "operationId" : "history",
         "responses" : {
           "200" : {
@@ -30152,7 +30160,7 @@
     },
     "/api/v1/config/models" : {
       "get" : {
-        "description" : "Returns models (names), modelsWithProvider (name and provider pairs), and the default model. When the provider cannot be queried the lists come back empty with a 200, never an error.",
+        "description" : "Returns models (names), modelsWithProvider (name and provider pairs), and the default model. When the provider cannot be queried the lists come back empty with a 200, never an error. While the chosen connection's saved key can't be read, the names it serves are left out of both lists, and the default may still name its model, which refuses every call until the key can be read.",
         "operationId" : "listModels",
         "responses" : {
           "200" : {
@@ -45458,7 +45466,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:39613"
+    "url" : "http://localhost:37167"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
