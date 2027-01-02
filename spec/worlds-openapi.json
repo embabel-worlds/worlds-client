@@ -15218,16 +15218,20 @@
           "qr" : {
             "description" : "The text of the QR code. It lets one phone ask to be paired, and nothing else",
             "type" : "string"
+          },
+          "world" : {
+            "description" : "What the World the code pairs a phone with is called, for the person at the computer. The code itself does not say",
+            "type" : "string"
           }
         },
-        "required" : [ "expiresAt", "id", "qr" ],
+        "required" : [ "expiresAt", "id", "qr", "world" ],
         "type" : "object"
       },
       "PairingView" : {
         "description" : "Where a pairing stands",
         "properties" : {
           "access" : {
-            "description" : "What it asks to do: `read` shows it what needs you, in all your Worlds, and lets it change nothing",
+            "description" : "What it asks to do: `read` shows it what needs you, in all your Worlds, and `follow` what your Agents are doing and what they did before, in the World you pair it with. Neither lets it change anything",
             "items" : {
               "type" : "string"
             },
@@ -15247,6 +15251,10 @@
             "description" : "What the phone calls itself, which proves nothing; null until one has used the code",
             "type" : "string"
           },
+          "opened" : {
+            "description" : "What the World is called that was opened since the code was made. Opening it ended this pairing, as REFUSED. Null unless that is so",
+            "type" : "string"
+          },
           "phone" : {
             "description" : "The id the phone has, or will have once it is paired, `dev_…`; null until one has used the code",
             "type" : "string"
@@ -15264,6 +15272,10 @@
             "description" : "How many more wrong numbers it takes to end this",
             "format" : "int32",
             "type" : "integer"
+          },
+          "world" : {
+            "description" : "What the World the code pairs a phone with is called, for the person at the computer. The code itself does not say. Null when that is not known",
+            "type" : "string"
           }
         },
         "required" : [ "access", "expiresAt", "id", "state", "triesLeft" ],
@@ -15350,9 +15362,27 @@
         "required" : [ "collaboration", "features", "issuer", "schemaVersion", "viewer" ],
         "type" : "object"
       },
+      "PhoneAccess" : {
+        "description" : "What a phone may do from now on, the body of `PUT /satellite/devices/{id}/access`",
+        "properties" : {
+          "access" : {
+            "description" : "All of it: `[\"read\"]`, or `[\"read\", \"follow\"]` to let it see what your Agents are doing and what they did before, in the World it was paired with",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "access" ],
+        "type" : "object"
+      },
       "PhoneList" : {
         "description" : "The phones you have paired, and whether they can come in",
         "properties" : {
+          "account" : {
+            "description" : "Whose phones these are: the id of your own account on this server. The app asks for nothing to be done to a phone once somebody else is signed in",
+            "type" : "string"
+          },
           "leftOut" : {
             "description" : "Which addresses phones are not told or cannot come in by, and why, as sentences. Null when there are none",
             "type" : "string"
@@ -15369,19 +15399,23 @@
             "type" : "string"
           }
         },
-        "required" : [ "phones" ],
+        "required" : [ "account", "phones" ],
         "type" : "object"
       },
       "PhoneView" : {
         "description" : "A phone you have paired",
         "properties" : {
           "access" : {
-            "description" : "What it may do",
+            "description" : "What it may do: `read`, and `follow` if you turned it on",
             "items" : {
               "type" : "string"
             },
             "type" : "array",
             "uniqueItems" : true
+          },
+          "accessUnsaved" : {
+            "description" : "True when what this phone may do could not be saved yet. `access` is what it may do now, and a restart of this server could let it do more. The server keeps trying, and sending the same again tries at once",
+            "type" : "boolean"
           },
           "id" : {
             "description" : "Its id, `dev_…`",
@@ -15408,9 +15442,17 @@
           "unsaved" : {
             "description" : "True for a phone that you removed, or that was never let in, when that could not be saved yet. It is refused, but a restart of this server could let it in. The server keeps trying, and removing it again tries at once",
             "type" : "boolean"
+          },
+          "world" : {
+            "description" : "What the World it was paired with is called. It reads only while that World is open. Null when the name is not known",
+            "type" : "string"
+          },
+          "worldOpen" : {
+            "description" : "Whether the World it was paired with is the one open now. While it is not, the phone reads nothing",
+            "type" : "boolean"
           }
         },
-        "required" : [ "access", "id", "name", "pairedAt", "platform", "unsaved" ],
+        "required" : [ "access", "accessUnsaved", "id", "name", "pairedAt", "platform", "unsaved", "worldOpen" ],
         "type" : "object"
       },
       "PlaceChoice" : {
@@ -48709,6 +48751,105 @@
         "tags" : [ "Phones" ]
       }
     },
+    "/api/v1/satellite/devices/{id}/access" : {
+      "put" : {
+        "description" : "The whole set, so sending it twice changes nothing. What you take away counts at once, in a session it has open too. What you give counts once it is saved.",
+        "operationId" : "setPhoneAccess",
+        "parameters" : [ {
+          "description" : "The phone's id, `dev_…`",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PhoneAccess"
+              }
+            }
+          },
+          "description" : "`access`, everything it may do",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhoneView"
+                }
+              }
+            },
+            "description" : "The phone, as it is now"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "It is not one whole set this server knows (`bad_request`), and nothing changed"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is a key, a token, a password sent with the call or an Agent's run, not a person signed in, or the call is not the desktop app's own"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Phones are switched off on this server (`satellite_off`), or you have nothing under that id (`not_found`)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "It could not be saved. Nothing was given then. What you took away is gone for now, and a restart would give it back"
+          }
+        },
+        "summary" : "Say what a phone may do from now on",
+        "tags" : [ "Phones" ]
+      }
+    },
     "/api/v1/satellite/pairings" : {
       "post" : {
         "description" : "The code works for two minutes and for one phone. A pairing you had started before ends. Opens this server's door for phones on the local network if it was closed.",
@@ -48790,6 +48931,7 @@
     },
     "/api/v1/satellite/pairings/{id}" : {
       "get" : {
+        "description" : "When another World is open by now than the one the code was made in, this ends the pairing, and says which World was opened.",
         "operationId" : "phonePairing",
         "parameters" : [ {
           "description" : "The pairing's id, `pair_…`",
@@ -48937,7 +49079,7 @@
                 }
               }
             },
-            "description" : "That is not the number (`wrong_number`), or no phone is waiting for one (`not_waiting`)"
+            "description" : "That is not the number (`wrong_number`), no phone is waiting for one (`not_waiting`), or another World is open than the one the code was made in, which ends the pairing (`another_world`)"
           },
           "503" : {
             "content" : {
@@ -56261,7 +56403,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:34457"
+    "url" : "http://localhost:35007"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
