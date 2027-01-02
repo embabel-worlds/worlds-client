@@ -2934,6 +2934,10 @@
             "enum" : [ "REQUEST", "PROPOSAL", "REQUEST_UNKNOWN", "QUESTION", "PUBLISHED_PAGE", "VISITOR_REQUEST" ],
             "type" : "string"
           },
+          "onHold" : {
+            "description" : "True for a request that cannot be approved now and may be later, as while every Agent is halted. Only rejecting is offered meanwhile. Left out when it is not so",
+            "type" : "boolean"
+          },
           "origin" : {
             "$ref" : "#/components/schemas/ApprovalOrigin",
             "description" : "Where it came from: the run, the Agent or the conversation that raised it, or a person's own call"
@@ -2952,6 +2956,10 @@
           },
           "summary" : {
             "description" : "What is being asked, in one line",
+            "type" : "string"
+          },
+          "verb" : {
+            "description" : "For a request, the tool it would call, by the name these words have for it, so that a reader can keep that name out of what a person reads; null otherwise",
             "type" : "string"
           },
           "verdict" : {
@@ -15180,6 +15188,87 @@
         "required" : [ "code", "consumerName", "expiresAt" ],
         "type" : "object"
       },
+      "PairingNumber" : {
+        "description" : "The number on the phone, the body of `POST /satellite/pairings/{id}/confirm`",
+        "properties" : {
+          "number" : {
+            "description" : "The six digits the phone shows. This server never shows them, so ask the person for them",
+            "type" : "string"
+          }
+        },
+        "required" : [ "number" ],
+        "type" : "object"
+      },
+      "PairingShown" : {
+        "description" : "A code to show as a QR code, once",
+        "properties" : {
+          "expiresAt" : {
+            "description" : "When the code stops working",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "Id to follow this pairing with, `pair_…`",
+            "type" : "string"
+          },
+          "leftOut" : {
+            "description" : "Which addresses phones are not told or cannot come in by, and why, as sentences. Null when there are none",
+            "type" : "string"
+          },
+          "qr" : {
+            "description" : "The text of the QR code. It lets one phone ask to be paired, and nothing else",
+            "type" : "string"
+          }
+        },
+        "required" : [ "expiresAt", "id", "qr" ],
+        "type" : "object"
+      },
+      "PairingView" : {
+        "description" : "Where a pairing stands",
+        "properties" : {
+          "access" : {
+            "description" : "What it asks to do: `read` shows it what needs you, in all your Worlds, and lets it change nothing",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "expiresAt" : {
+            "description" : "When this ends if nothing more happens",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "Its id, `pair_…`",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "What the phone calls itself, which proves nothing; null until one has used the code",
+            "type" : "string"
+          },
+          "phone" : {
+            "description" : "The id the phone has, or will have once it is paired, `dev_…`; null until one has used the code",
+            "type" : "string"
+          },
+          "platform" : {
+            "description" : "The kind of phone it says it is, such as `ios` or `android`; null until one has used the code",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "OPEN until a phone uses the code, WAITING for you to type its number, then PAIRED, REFUSED or EXPIRED",
+            "enum" : [ "OPEN", "WAITING", "PAIRED", "REFUSED", "EXPIRED" ],
+            "type" : "string"
+          },
+          "triesLeft" : {
+            "description" : "How many more wrong numbers it takes to end this",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "access", "expiresAt", "id", "state", "triesLeft" ],
+        "type" : "object"
+      },
       "PasswordOAuthFlow" : {
         "properties" : {
           "refreshUrl" : {
@@ -15259,6 +15348,69 @@
           }
         },
         "required" : [ "collaboration", "features", "issuer", "schemaVersion", "viewer" ],
+        "type" : "object"
+      },
+      "PhoneList" : {
+        "description" : "The phones you have paired, and whether they can come in",
+        "properties" : {
+          "leftOut" : {
+            "description" : "Which addresses phones are not told or cannot come in by, and why, as sentences. Null when there are none",
+            "type" : "string"
+          },
+          "phones" : {
+            "description" : "Your phones, the latest first. One that was removed, or never let in, is listed only while that could not be saved",
+            "items" : {
+              "$ref" : "#/components/schemas/PhoneView"
+            },
+            "type" : "array"
+          },
+          "trouble" : {
+            "description" : "Why no phone can come in now, as a sentence, such as another program having the port. Null when nothing is known to be wrong. Phones can be removed meanwhile",
+            "type" : "string"
+          }
+        },
+        "required" : [ "phones" ],
+        "type" : "object"
+      },
+      "PhoneView" : {
+        "description" : "A phone you have paired",
+        "properties" : {
+          "access" : {
+            "description" : "What it may do",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "id" : {
+            "description" : "Its id, `dev_…`",
+            "type" : "string"
+          },
+          "lastReadAt" : {
+            "description" : "When it last read something; up to a quarter of an hour early after this server was cut off. Null when it never has",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "What it called itself when it was paired",
+            "type" : "string"
+          },
+          "pairedAt" : {
+            "description" : "When you paired it, or agreed to it when that could not be saved",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "platform" : {
+            "description" : "The kind of phone it said it is",
+            "type" : "string"
+          },
+          "unsaved" : {
+            "description" : "True for a phone that you removed, or that was never let in, when that could not be saved yet. It is refused, but a restart of this server could let it in. The server keeps trying, and removing it again tries at once",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "access", "id", "name", "pairedAt", "platform", "unsaved" ],
         "type" : "object"
       },
       "PlaceChoice" : {
@@ -48418,6 +48570,468 @@
         "tags" : [ "Sample data" ]
       }
     },
+    "/api/v1/satellite/devices" : {
+      "get" : {
+        "operationId" : "listPhones",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhoneList"
+                }
+              }
+            },
+            "description" : "Your phones, and why none can come in if that is so"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is a key, a token, a password sent with the call or an Agent's run, not a person signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Phones are switched off on this server (`satellite_off`), or you have nothing under that id (`not_found`)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The list could not be read, and until it can no phone is let in"
+          }
+        },
+        "summary" : "The phones you have paired, the latest first",
+        "tags" : [ "Phones" ]
+      }
+    },
+    "/api/v1/satellite/devices/{id}" : {
+      "delete" : {
+        "description" : "Its next request is refused, in a session it had open too. To use it again, pair it again.",
+        "operationId" : "removePhone",
+        "parameters" : [ {
+          "description" : "The phone's id, `dev_…`",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "It is removed"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is a key, a token, a password sent with the call or an Agent's run, not a person signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Phones are switched off on this server (`satellite_off`), or you have nothing under that id (`not_found`)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "It is refused from now on, but that could not be saved and a restart would let it in again. Remove it again"
+          }
+        },
+        "summary" : "Remove a phone at once",
+        "tags" : [ "Phones" ]
+      }
+    },
+    "/api/v1/satellite/pairings" : {
+      "post" : {
+        "description" : "The code works for two minutes and for one phone. A pairing you had started before ends. Opens this server's door for phones on the local network if it was closed.",
+        "operationId" : "startPhonePairing",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairingShown"
+                }
+              }
+            },
+            "description" : "The code. It is not shown again"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is a key, a token, a password sent with the call or an Agent's run, not a person signed in, or the call is not the desktop app's own"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Phones are switched off on this server (`satellite_off`), or you have nothing under that id (`not_found`)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "You have as many phones as may be paired, or your World is changing"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Phones could not reach this server, or the list of phones could not be read"
+          }
+        },
+        "summary" : "Show a code to pair a phone with the World you have open",
+        "tags" : [ "Phones" ]
+      }
+    },
+    "/api/v1/satellite/pairings/{id}" : {
+      "get" : {
+        "operationId" : "phonePairing",
+        "parameters" : [ {
+          "description" : "The pairing's id, `pair_…`",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairingView"
+                }
+              }
+            },
+            "description" : "Where it stands, and the phone that used the code"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is a key, a token, a password sent with the call or an Agent's run, not a person signed in, or the call is not the desktop app's own"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Phones are switched off on this server (`satellite_off`), or you have nothing under that id (`not_found`)"
+          }
+        },
+        "summary" : "Where a pairing you started stands",
+        "tags" : [ "Phones" ]
+      }
+    },
+    "/api/v1/satellite/pairings/{id}/confirm" : {
+      "post" : {
+        "description" : "The person reads the number off their own phone, so a phone that got hold of the code is not agreed to by mistake. Three wrong numbers end the pairing.",
+        "operationId" : "confirmPhonePairing",
+        "parameters" : [ {
+          "description" : "The pairing's id, `pair_…`",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PairingNumber"
+              }
+            }
+          },
+          "description" : "`number`, the six digits the phone shows",
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairingView"
+                }
+              }
+            },
+            "description" : "The phone is paired"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is a key, a token, a password sent with the call or an Agent's run, not a person signed in, or the call is not the desktop app's own"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Phones are switched off on this server (`satellite_off`), or you have nothing under that id (`not_found`)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "That is not the number (`wrong_number`), or no phone is waiting for one (`not_waiting`)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "It could not be saved, so the phone is not paired. Try again"
+          }
+        },
+        "summary" : "Agree to a phone, with the number it shows",
+        "tags" : [ "Phones" ]
+      }
+    },
+    "/api/v1/satellite/pairings/{id}/refuse" : {
+      "post" : {
+        "description" : "A phone this same pairing let in a moment before is removed again, so refusing wins over a number that was already on its way.",
+        "operationId" : "refusePhonePairing",
+        "parameters" : [ {
+          "description" : "The pairing's id, `pair_…`",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairingView"
+                }
+              }
+            },
+            "description" : "Where it stands now"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/ApiError"
+                  }, {
+                    "$ref" : "#/components/schemas/DispatchedError"
+                  } ]
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "No authenticated principal"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The caller is a key, a token, a password sent with the call or an Agent's run, not a person signed in, or the call is not the desktop app's own"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Phones are switched off on this server (`satellite_off`), or you have nothing under that id (`not_found`)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The phone is refused from now on, but that could not be saved and a restart could let it in. Refuse it again"
+          }
+        },
+        "summary" : "End a pairing without agreeing to the phone, for good",
+        "tags" : [ "Phones" ]
+      }
+    },
     "/api/v1/sensor/capabilities" : {
       "post" : {
         "description" : "The sensor's verb catalog for the consent groups its user has enabled. Replaces the previous catalog; an empty list withdraws every verb.",
@@ -55647,7 +56261,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost:41951"
+    "url" : "http://localhost:34457"
   } ],
   "tags" : [ {
     "description" : "Durable alert-diff subscriptions over saved Lenses",
@@ -55916,6 +56530,9 @@
   }, {
     "description" : "Invoke named lenses and views headlessly; identity from the authenticated principal.",
     "name" : "Headless Invocation"
+  }, {
+    "description" : "Phones you have paired with this server",
+    "name" : "Phones"
   }, {
     "description" : "Admin: run persisted virtual-join enrichment on demand",
     "name" : "Enrichment"
